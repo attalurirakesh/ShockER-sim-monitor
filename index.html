@@ -166,14 +166,23 @@ input{-webkit-user-select:text;user-select:text}
 .catc{background:#16202b;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
 .catc.cur{outline:2px solid #2f7de1}.catc b{font-size:15px}.catc p{margin:0;font-size:13px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}.chips button{min-height:30px;font-size:12px;padding:0 8px;background:#0f1822;border:1px solid #2a3a4e;border-radius:14px}
-.aprev{background:#0a0e13;border-radius:10px;padding:8px;min-height:200px;max-height:70vh;overflow:auto}
+.aprev{background:#0a0e13;border-radius:10px;height:min(62vh,640px);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
 .waves{grid-row:1;grid-column:1}.nums{grid-row:1;grid-column:2}.defib{grid-row:1;grid-column:3}
-.artv{grid-column:1/3;grid-row:1;z-index:6;background:#0b0f14;display:flex;flex-direction:column;min-height:0;border-right:1px solid #1b2430}
+.artv{position:fixed;inset:0;z-index:30;background:#0b0f14;display:flex;flex-direction:column;min-height:0}
+#artFs{z-index:45}
 .artv.hidden{display:none}
 .artv header{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#121b26;border-bottom:1px solid #22303f;flex-wrap:wrap}
 .artv header b{font-size:18px}
 #artVit{font-size:18px;font-weight:700;letter-spacing:.5px}#artVit i{font-style:normal;margin-left:12px}
-.artbody{flex:1;overflow:auto;padding:12px}
+.artbody{flex:1;overflow:hidden;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.fitw{position:relative;flex:none}.fitw>.paper{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;margin:0}
+.paper.media{width:100%;height:100%;max-width:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+.paper.media img,.paper.media video{flex:1;min-height:0;width:100%;height:100%;object-fit:contain;display:block}
+.paper.media .pnote{flex:none;color:#ccc}
+.artmsg{color:var(--mute);font-size:20px;text-align:center;padding:20px}
+.paper.media.lrn .phead{display:none}
+@media(max-width:600px){.artv header{flex-wrap:nowrap;gap:6px;padding:4px 6px}.artv header b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#artTime{display:none}#artVit{font-size:13px;white-space:nowrap;overflow:hidden;flex:0 1 auto}#artVit i{margin-left:6px}.artv header button{min-height:38px;padding:0 8px;font-size:14px}}
+@media(max-width:600px) and (orientation:portrait){.artv .artbody::after{content:'Turn the device sideways for a bigger view';position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}}
 .ecg12{display:block;margin:0 auto;border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .paper{background:#fdfdfb;color:#15181c;border-radius:8px;padding:18px 22px;max-width:860px;margin:0 auto;-webkit-user-select:text;user-select:text;font-size:16px}
 .paper .phead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid #15181c;padding-bottom:6px;margin-bottom:6px}
@@ -182,9 +191,14 @@ input{-webkit-user-select:text;user-select:text}
 .ltab{width:100%;border-collapse:collapse}.ltab th{text-align:left;font-size:13px;color:#555;border-bottom:1px solid #bbb;padding:4px 6px}
 .ltab td{padding:5px 6px;border-bottom:1px solid #e4e4e0}.ltab td.num{font-variant-numeric:tabular-nums;white-space:nowrap}.ltab td.fl{font-weight:800;color:#b00020;width:40px}
 .ltab tr.flag td{font-weight:700}.ltab tr.flag td:nth-child(2){color:#b00020}.ltab tr.sec td{font-weight:700;background:#f0f0ec;font-size:13px}
-.pnote{font-size:13px;color:#444;margin-top:10px!important}.paper.media{background:#000;color:#ddd;text-align:center}.paper.media img,.paper.media video{max-width:100%;max-height:68vh}
+.pnote{font-size:13px;color:#444;margin-top:10px!important}.paper.media{background:#000;color:#ddd;text-align:center}
+.libi .c.mine{color:#ffc23d}
+.uadd{display:flex;flex-direction:column;gap:8px}.uadd summary{cursor:pointer;font-weight:700;color:#bfe0ff;padding:4px 0}
+.uadd>input,.uadd>select,.uadd .row input{width:100%}.uadd .row input{flex:1;width:auto}
+.artv header button{white-space:nowrap}
+.uadd[open]{background:#0d141c;border:1px solid #22324a;border-radius:10px;padding:8px 10px}
 .bignote{font-size:22px;white-space:pre-wrap}
-@media(max-width:700px){.artv{grid-column:1/-1}.defib{grid-row:2;grid-column:1/-1}}
+@media(max-width:700px){.defib{grid-row:2;grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -236,7 +250,7 @@ input{-webkit-user-select:text;user-select:text}
       <div class="nb ni"><div class="l"><span>NIBP</span><span id="nNiT"></span></div><div class="v num" id="nNi">--/--</div><div class="s num" id="nNiM"></div></div>
       <div class="nb co"><div class="l"><span>EtCO₂</span><button class="unit" id="nUnit">mmHg</button></div><div class="v num" id="nCo">--</div><div class="s num">RR <span id="nRr" style="font-size:22px;font-weight:700">--</span></div></div>
     </div>
-    <div class="artv hidden" id="artView"><header><b id="artTitle"></b><span class="lbl" id="artTime"></span><span class="sp"></span><span class="num" id="artVit"></span><button id="artBack">Back to monitor</button></header><div class="artbody" id="artBody"></div></div>
+    <div class="artv hidden" id="artView"><header><b id="artTitle"></b><span class="lbl" id="artTime"></span><span class="sp"></span><span class="num" id="artVit"></span><button id="artFull" title="Full screen">⛶</button><button id="artBack">Back to monitor</button></header><div class="artbody" id="artBody"></div></div>
     <aside class="defib">
       <div class="tabs"><button id="tDef" class="on">Defib</button><button id="tPace">Pacer</button></div>
       <div class="dpanel" id="pDef">
@@ -337,9 +351,18 @@ input{-webkit-user-select:text;user-select:text}
   <div class="agrid hidden" id="cArtTab">
     <div class="cc"><h3>Case catalogue</h3><p class="hint">Each case has its own set of artefacts. Tap one to preview it.</p><div id="caseCat"></div></div>
     <div class="cc"><h3>Library</h3><input id="libQ" placeholder="Search the library" aria-label="Search the library"><div class="tg" id="libCats"></div><div id="libList" class="liblist"></div>
-      <p class="hint">Want a chest X-ray image, an echo clip or another ECG added? Send it and it can go into this library.</p></div>
+      <details class="uadd" id="uaBox"><summary>+ Add your own artefact</summary>
+        <input id="uaTitle" maxlength="80" placeholder="Name you see, for example CXR: left pneumothorax">
+        <input id="uaShow" maxlength="60" placeholder="Heading learners see, for example Chest X-ray">
+        <select id="uaCat" aria-label="Category"></select>
+        <input id="uaCap" maxlength="140" placeholder="Caption under it (optional)">
+        <div class="row"><button id="uaFile" class="send">Choose image or video</button><input type="file" id="uaFileIn" accept="image/*,video/*" class="hidden"></div>
+        <div class="row"><input id="uaUrl" placeholder="or paste an https link to an image or video" style="flex:1"><button id="uaAddUrl">Add link</button></div>
+        <div class="row"><button id="uaExport">Export mine</button><button id="uaImport">Import</button><input type="file" id="uaImpIn" accept=".json,application/json" class="hidden"></div>
+        <p class="hint">Your artefacts are saved in this browser and sent to the monitor when you show them (open the session from the public site link). Photos are resized to 1600 px. Video files up to 2.5 MB; for longer clips paste a link. Export to move them to another device or share with colleagues. Use only images you may share, with no patient identifiers.</p>
+      </details></div>
     <div class="cc prevcol"><h3>Preview</h3>
-      <div class="row"><button id="artShow" class="send">Show on monitor</button><button id="artHide">Hide from monitor</button><button id="artPin" class="hidden">Pin to my case</button></div>
+      <div class="row"><button id="artShow" class="send">Show on monitor</button><button id="artHide">Hide from monitor</button><button id="artPin" class="hidden">Pin to my case</button><button id="artFsBtn">Full screen</button><button id="artDel" class="hidden">Delete</button></div>
       <div class="lbl" id="artPrevT">Pick an item to preview it.</div>
       <div id="artPrev" class="aprev"></div>
       <h4>Custom note</h4>
@@ -350,6 +373,7 @@ input{-webkit-user-select:text;user-select:text}
   </div>
 </section>
 
+<div class="artv hidden" id="artFs"><header><b id="artFsT"></b><span class="sp"></span><button id="artFsShow" class="send">Show on monitor</button><button id="artFsClose">Close</button></header><div class="artbody" id="artFsBody"></div></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -588,6 +612,7 @@ class Mqtt{ // minimal MQTT 3.1.1 client, QoS 0 only
 class Link{
  constructor(code,onChange){this.code=code;this.onChange=onChange;this.mine={};this.bcPeers=new Map();this.netPeers=new Map();this.roomPeers=[];this.roomStatus='local';this.room=null;this.seq=0;
   if(!QS.has('nobc'))try{this.bc=new BroadcastChannel('aclssim-'+code);this.bc.onmessage=e=>{const d=e.data;if(!d||d.uid===uid)return;
+    if(d.blob){this.onBlob&&this.onBlob(d.blob);return}
     if(d.bye)this.bcPeers.delete(d.uid);else{const known=this.bcPeers.has(d.uid);this.bcPeers.set(d.uid,{presence:d.p,seen:Date.now()});if(!known)this.bcSend()}this.onChange()}}catch(e){}
   this.relays=[];if(!QS.has('norelay')&&typeof WebSocket!=='undefined'&&!(window.claude&&window.claude.use)){const topic='aclssim/v1/'+code.toLowerCase();
    for(const u of RELAYS)this.relays.push(new Mqtt(u,topic,d=>this.onNet(d),()=>{if(this.relays.some(r=>r.up))this.netSend();this.onChange()}))}
@@ -596,7 +621,7 @@ class Link{
    for(const[k,v]of this.netPeers)if(n-v.seen>10000){this.netPeers.delete(k);ch=true}if(ch)this.onChange()},2500);
   this.connectRoom()}
  get status(){return(this.roomStatus==='online'||this.relays.some(r=>r.up))?'online':(this.roomStatus==='connecting'||this.relays.length)?'connecting':'local'}
- onNet(d){if(!d||!d.uid||d.uid===uid)return;if(d.bye){if(this.netPeers.delete(d.uid))this.onChange();return}
+ onNet(d){if(!d||!d.uid||d.uid===uid)return;if(d.blob){this.onBlob&&this.onBlob(d.blob);return}if(d.bye){if(this.netPeers.delete(d.uid))this.onChange();return}
   const cur=this.netPeers.get(d.uid);if(cur&&cur.n>=d.n&&cur.boot===d.b){cur.seen=Date.now();return}
   this.netPeers.set(d.uid,{presence:d.p,seen:Date.now(),n:d.n,boot:d.b});if(!cur)this.netSend();this.onChange()}
  netSend(bye){const m=bye?{uid,bye:1}:{uid,b:this.boot||(this.boot=Date.now()),n:++this.seq,p:this.mine};for(const r of this.relays)r.send(m)}
@@ -608,6 +633,8 @@ class Link{
    r.onConnection(c=>{this.roomStatus=c?'online':'connecting';this.onChange()},()=>{});
    r.presence(this.mine).catch(()=>{})
   }catch(e){this.roomStatus='local';this.onChange()}}
+ sendBlob(b){const m={uid,blob:b};try{this.bc&&this.bc.postMessage(m)}catch(e){}for(const r of this.relays)r.send(m)}
+ get canShare(){return this.relays.length>0}
  bcSend(){try{this.bc&&this.bc.postMessage({uid,p:this.mine})}catch(e){}}
  set(p){this.mine=p;this.bcSend();this.netSend();if(this.room)this.room.presence(p).catch(()=>{})}
  peers(){const out=new Map();for(const p of this.roomPeers){const pr=p.presence||{};if(pr.uid&&pr.uid!==uid)out.set(pr.uid,pr)}
@@ -712,6 +739,22 @@ const REPORTS=[
 const ARTCATS={ecg:'12-lead ECG',abg:'Blood gas',labs:'Labs',bedside:'Bedside tests',imaging:'Imaging',echo:'Echo and POCUS',media:'Images and video'};
 const ART=[];const ARTID={};
 const addArt=a=>{if(!a||!a.id||ARTID[a.id])return;ART.push(a);ARTID[a.id]=a};
+const delArt=id=>{const i=ART.findIndex(a=>a.id===id);if(i>=0)ART.splice(i,1);delete ARTID[id]};
+/* ---- your own artefacts (images, videos, links), kept in IndexedDB on this device ---- */
+const IDB={open(){return this.p||(this.p=new Promise(res=>{try{const r=indexedDB.open('shocker',1);r.onupgradeneeded=()=>r.result.createObjectStore('arts',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}))},
+ async tx(mode,fn){const db=await this.open();if(!db)throw new Error('no storage');return new Promise((res,rej)=>{const t=db.transaction('arts',mode),q=fn(t.objectStore('arts'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error('storage'))})},
+ all(){return this.tx('readonly',s=>s.getAll()).catch(()=>[])},put(x){return this.tx('readwrite',s=>s.put(x))},add(x){return this.tx('readwrite',s=>s.add(x))},del(id){return this.tx('readwrite',s=>s.delete(id))}};
+const okSrc=x=>(typeof x.data==='string'&&/^data:(image|video)\/[a-z0-9.+-]+;base64,/i.test(x.data))||(typeof x.url==='string'&&/^https:\/\//i.test(x.url));
+function cleanUser(x,rcv){if(!x||typeof x.id!=='string'||!/^u_[a-z0-9]{4,24}$/.test(x.id)||!okSrc(x))return null;
+ const show=String(x.show||'Image').slice(0,60);
+ return{id:x.id,title:rcv?show:String(x.title||show).slice(0,80),show,cat:ARTCATS[x.cat]?x.cat:'media',type:x.type==='video'?'video':'image',caption:x.caption?String(x.caption).slice(0,140):'',
+  data:x.data||undefined,url:x.data?undefined:x.url,rcv:!!rcv,t:+x.t||Date.now()}}
+function readAs(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(f)})}
+async function imgToData(f){if(f.type==='image/gif'&&f.size<1.5e6)return readAs(f);const u=URL.createObjectURL(f);
+ try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);return c.toDataURL('image/jpeg',.85)}finally{URL.revokeObjectURL(u)}}
+function addUser(r){delArt(r.id);addArt({id:r.id,cat:r.cat,kind:'media',title:r.title,show:r.show,src:r.data||r.url,type:r.type,caption:r.caption,mine:!r.rcv,rcv:r.rcv,rec:r})}
+
 ECGS.forEach(([id,title,r,m])=>addArt({id,cat:'ecg',kind:'ecg',title,show:'12-lead ECG',r,m:m||{}}));
 LABS.forEach(addArt);REPORTS.forEach(addArt);
 let libListeners=[];
@@ -720,6 +763,8 @@ try{fetch('library/library.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).t
  for(const x of list){if(!x||!x.id||!x.src)continue;const src=String(x.src);if(/^[a-z]+:/i.test(src)&&!/^https:\/\//i.test(src))continue;
   addArt({id:'m_'+String(x.id).slice(0,40),cat:ARTCATS[x.cat]?x.cat:'media',kind:'media',title:String(x.title||x.id),show:String(x.show||x.title||'Image'),src,type:x.type==='video'?'video':'image',caption:x.caption?String(x.caption):''})}
  libListeners.forEach(f=>f())}).catch(()=>{})}catch(e){}
+
+IDB.all().then(list=>{let n=0;for(const x of list||[]){const r=cleanUser(x,x.rcv);if(r){addUser(r);n++}}if(n)libListeners.forEach(f=>f())});
 
 /* ---- 12-lead synthesis ---- */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -763,11 +808,17 @@ function draw12(cv,it,cssW){const d=gen12(it),dpr=window.devicePixelRatio||1,Wmm
 
 /* ---- render any artefact into a host element ---- */
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-function renderArt(it,host,learner){host.innerHTML='';if(!it){host.appendChild(el('p','hint','Not found in this library.'));return}
- if(it.kind==='ecg'){const cv=el('canvas','ecg12');host.appendChild(cv);const draw=()=>{const w=Math.max(280,host.clientWidth-4);if(Math.abs(w-(cv._w||0))>4){cv._w=w;draw12(cv,it,w)}};draw();
-  if(host._ro)host._ro.disconnect();host._ro=new ResizeObserver(()=>draw());host._ro.observe(host);return}
- if(host._ro){host._ro.disconnect();host._ro=null}
- const paper=el('div','paper');host.appendChild(paper);
+function watchSize(host,f){if(host._ro)host._ro.disconnect();host._ro=null;host._fit=f;f();if(typeof ResizeObserver!=='undefined'){host._ro=new ResizeObserver(()=>f());host._ro.observe(host)}}
+function renderArt(it,host,learner){if(host._ro){host._ro.disconnect();host._ro=null}host._fit=null;host.innerHTML='';if(!it){host.appendChild(el('p','artmsg','Not found in this library.'));return}
+ if(it.kind==='loading'){host.appendChild(el('p','artmsg',it.text||'Loading…'));return}
+ if(it.kind==='ecg'){const cv=el('canvas','ecg12');host.appendChild(cv);
+  watchSize(host,()=>{const W=host.clientWidth-12,H=host.clientHeight-12;if(W<50||H<50)return;const w=Math.max(240,Math.min(W,H*262/140));if(Math.abs(w-(cv._w||0))>3){cv._w=w;draw12(cv,it,w)}});return}
+ const paper=el('div','paper');
+ if(it.kind==='media')host.appendChild(paper);
+ else{const wrap=el('div','fitw');wrap.appendChild(paper);host.appendChild(wrap);
+  watchSize(host,()=>{const W=host.clientWidth-16,H=host.clientHeight-16;if(W<50||H<50)return;
+   let best=null;for(const w of[520,700,860,1040,1280]){if(w>Math.max(W,520))break;paper.style.width=w+'px';paper.style.transform='';const ph=paper.offsetHeight;const sc=Math.min(W/w,H/ph,2.2);if(!best||sc>best[1]+.01)best=[w,sc,ph]}
+   paper.style.width=best[0]+'px';const ph=paper.offsetHeight,sc=Math.min(W/best[0],H/ph,2.2);paper.style.transform='scale('+sc+')';wrap.style.width=best[0]*sc+'px';wrap.style.height=ph*sc+'px'})}
  const hd=el('div','phead');hd.appendChild(el('b',null,learner?it.show:it.title));hd.appendChild(el('span',null,'Sim patient · '+new Date().toTimeString().slice(0,5)));paper.appendChild(hd);
  if(it.kind==='lab'){paper.appendChild(el('div','psub','Specimen: '+it.sample));const tb=el('table','ltab');const th=el('tr');['Test','Result','Flag','Units','Reference'].forEach(h=>th.appendChild(el('th',null,h)));tb.appendChild(th);
   for(const row of it.rows){if(row[0][0]==='#'){const tr=el('tr','sec');const td=el('td',null,row[0].slice(1));td.colSpan=5;tr.appendChild(td);tb.appendChild(tr);continue}
@@ -776,8 +827,9 @@ function renderArt(it,host,learner){host.innerHTML='';if(!it){host.appendChild(e
    tr.appendChild(el('td','num',lo!=null&&hi!=null?lo+' – '+hi:hi!=null?'< '+hi:lo!=null?'> '+lo:''));tb.appendChild(tr)}
   paper.appendChild(tb);if(it.note)paper.appendChild(el('p','pnote',it.note))}
  else if(it.kind==='report'){for(const[h,t]of it.fields){paper.appendChild(el('h4',null,h));paper.appendChild(el('p',null,t))}}
- else if(it.kind==='media'){paper.classList.add('media');const m=it.type==='video'?el('video'):el('img');m.src=it.src;if(it.type==='video'){m.controls=true;m.loop=true;m.muted=true;m.autoplay=true;m.playsInline=true}else m.alt=it.show;paper.appendChild(m);if(it.caption)paper.appendChild(el('p','pnote',it.caption))}
- else if(it.kind==='note'){paper.appendChild(el('p','bignote',it.text||''))}}
+ else if(it.kind==='media'){paper.classList.add('media');if(learner)paper.classList.add('lrn');const m=it.type==='video'?el('video'):el('img');m.src=it.src;if(it.type==='video'){m.controls=true;m.loop=true;m.muted=true;m.autoplay=true;m.playsInline=true}else m.alt=it.show;paper.appendChild(m);if(it.caption)paper.appendChild(el('p','pnote',it.caption))}
+ else if(it.kind==='note'){paper.appendChild(el('p','bignote',it.text||''))}
+ if(it.kind!=='media'&&host._fit)host._fit()}
 
 /* ---- cases ---- */
 const CASES=[
@@ -839,7 +891,7 @@ const Mon={
   this.v={hr:this.P.hr,ar:this.P.ar,spo2:this.P.spo2,sys:this.P.sys,dia:this.P.dia,etco2:this.P.etco2,rr:this.P.rr};this.tr=null;this.eng.v=this.v;
   this.dev={leads:false,pads:false,spo2:false,cuff:false,co2:false,lead:'II',size:1,unit:'mmHg'};
   this.df={J:150,st:'idle',sync:false,chargeEnd:0,chargedAt:0};this.pc={on:false,mode:'demand',rate:70,ma:0};
-  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;
+  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;
   const now=performance.now()/1000;this.eng.reset(now);this.eng.setParams(this.P);
   this.sw=new Sweep($('mCv'),[
    {w:1.7,color:'#38f07a',on:false,map:(v,r)=>r.y0+r.h*.56-v*r.h*.3*this.dev.size},
@@ -848,7 +900,7 @@ const Mon={
    {w:.9,color:'#ffd43b',on:false,map:(v,r)=>r.y0+r.h-4-(v/50)*(r.h-10)}],6);
   this.sw.onLayout=()=>this.layoutLabels();this.layoutLabels();
   $('mCode').textContent=solo?'SOLO':code;
-  this.link=solo?null:new Link(code,()=>this.onPeers());
+  this.link=solo?null:new Link(code,()=>this.onPeers());if(this.link)this.link.onBlob=b=>this.onBlob(b);
   this.addLog('Monitor started'+(solo?' (no controller)':' in session '+code));
   this.renderAll();this.push();
   this.raf=requestAnimationFrame(()=>this.frame());
@@ -905,14 +957,22 @@ const Mon={
   if(c.cfgRev&&c.cfgRev!==this.cfgRev){this.cfg=Object.assign({},DEFAULT_CFG,c.cfg);if(this.cfgRev)this.shockCount=0;this.cfgRev=c.cfgRev;this.syncPace()}
   if(c.rev>this.floor&&c.rev!==this.rev&&c.s){this.rev=c.rev;this.applyState(c.s,c.s.trend)}},
  showArt(id,note){let it=id==='note'?{kind:'note',show:String((note&&note.t)||'Note').slice(0,60),text:String((note&&note.x)||'').slice(0,700)}:ARTID[id];
-  if(!it){this.pendingArt=[id,note];libListeners.push(()=>{if(this.pendingArt&&this.pendingArt[0]===id&&ARTID[id]){this.pendingArt=null;this.showArt(id)}});return}
-  this.artItem=it;$('artTitle').textContent=it.show;$('artTime').textContent=new Date().toTimeString().slice(0,5);$('artView').classList.remove('hidden');
+  if(!it){if(/^u_/.test(id)){this.need=id;this.artItem=null;$('artTitle').textContent='Result';$('artTime').textContent='';$('artView').classList.remove('hidden');renderArt({kind:'loading',text:'Receiving from the instructor…'},$('artBody'),true);this.push()}
+   this.pendingArt=[id,note];libListeners.push(()=>{if(this.pendingArt&&this.pendingArt[0]===id&&ARTID[id]){this.pendingArt=null;this.showArt(id)}});return}
+  if(this.need===id)this.need=null;this.artItem=it;$('artTitle').textContent=it.show;$('artTime').textContent=new Date().toTimeString().slice(0,5);$('artView').classList.remove('hidden');
   renderArt(it,$('artBody'),true);$('mArt').classList.remove('hidden');this.artShown=it.kind==='note'?'note':id;Snd.tone(1320,.08,.06);Snd.tone(1760,.12,.06,'sine',.1);
   this.addLog('Shown on screen: '+it.show);this.push()},
- hideArt(byInstructor){$('artView').classList.add('hidden');if(byInstructor){$('mArt').classList.add('hidden');this.artItem=null;this.artShown=null;this.addLog('Result removed from screen')}else this.push()},
+ onBlob(b){if(!b||typeof b.id!=='string'||!/^u_[a-z0-9]{4,24}$/.test(b.id)||ARTID[b.id])return;const n=+b.n|0,i=+b.i|0;if(n<1||n>400||i<0||i>=n)return;
+  let r=this.rx[b.id];if(!r||r.n!==n)r=this.rx[b.id]={n,parts:new Array(n),got:0,m:b.m||{}};
+  if(r.parts[i]==null){r.parts[i]=typeof b.d==='string'?b.d:'';r.got++}
+  if(r.got<n){if(this.need===b.id&&n>2)renderArt({kind:'loading',text:'Receiving from the instructor… '+Math.round(100*r.got/n)+'%'},$('artBody'),true);return}
+  delete this.rx[b.id];const m=r.m;
+  const rec=cleanUser({id:b.id,show:m.show,cat:m.cat,type:m.type,caption:m.caption,data:m.url?undefined:r.parts.join(''),url:m.url},true);if(!rec)return;
+  addUser(rec);IDB.add(rec).catch(()=>{});libListeners.forEach(f=>f())},
+ hideArt(byInstructor){$('artView').classList.add('hidden');if(byInstructor){this.need=null;$('mArt').classList.add('hidden');this.artItem=null;this.artShown=null;this.addLog('Result removed from screen')}else this.push()},
  push(){if(!this.link)return;const d=this.dev,df=this.df,pc=this.pc;
   this.link.set({uid,role:'mon',dev:{leads:d.leads,pads:d.pads,spo2:d.spo2,cuff:d.cuff,co2:d.co2,lead:this.ecgSource()||'off'},
-   df:{J:df.J,st:df.st,sync:df.sync},nibp:this.nibpAuto||0,art:this.artShown?(this.artShown+($('artView').classList.contains('hidden')?':closed':'')):null,pc:{on:pc.on,mode:pc.mode,rate:pc.rate,ma:pc.ma},hr:this.shownHr||'--',shocks:this.shockTotal||0,
+   df:{J:df.J,st:df.st,sync:df.sync},nibp:this.nibpAuto||0,need:this.need||null,art:this.artShown?(this.artShown+($('artView').classList.contains('hidden')?':closed':'')):null,pc:{on:pc.on,mode:pc.mode,rate:pc.rate,ma:pc.ma},hr:this.shownHr||'--',shocks:this.shockTotal||0,
    shock:this.lastShock,log:this.log.slice(-12)})},
  addLog(m){const d=new Date();this.log.push({i:uid+'-'+Date.now()+'-'+Math.floor(Math.random()*1e4),t:hhmmss(d),m:m.slice(0,90)});if(this.log.length>300)this.log.shift();if(!$('logSheet').classList.contains('hidden'))this.renderLog();this.push()},
  renderLog(){$('logBody').innerHTML='';[...this.log].reverse().forEach(e=>{const r=document.createElement('div');const b=document.createElement('b');b.textContent=e.t;const s=document.createElement('span');s.textContent=e.m;r.append(b,s);$('logBody').appendChild(r)})},
@@ -1049,13 +1109,13 @@ tap('mTimer',()=>{const n=performance.now()/1000;if(Mon.timer){Mon.addLog('Code 
 tap('mCycle',()=>{const n=performance.now()/1000;if(Mon.cycle){Mon.cycle=null;$('mCycle').textContent='CPR cycle 2:00'}else{Mon.cycle=n;Mon.cyc10=0;Mon.addLog('CPR cycle timer started')}});
 tap('mFull',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Full screen not allowed here'))}catch(e){toast('Full screen not allowed here')}});
 tap('mExit',()=>{Mon.stop();show('home')});
-tap('artBack',()=>Mon.hideArt(false));tap('mArt',()=>{if(Mon.artItem){$('artView').classList.remove('hidden');renderArt(Mon.artItem,$('artBody'),true);Mon.push()}});
+tap('artBack',()=>Mon.hideArt(false));tap('artFull',()=>$('mFull').click());tap('mArt',()=>{if(Mon.artItem){$('artView').classList.remove('hidden');renderArt(Mon.artItem,$('artBody'),true);Mon.push()}});
 
 /* ================= CONTROLLER ================= */
 const SL={rhythm:[['hr','Heart rate',10,250,1,'bpm'],['ar','Atrial rate',40,350,5,'/min'],['pr','PR interval',100,400,10,'ms'],['st','ST deviation',-3,6,.5,'mm'],['pvc','PVCs',0,30,1,'/min']],
  vital:[['spo2','SpO₂',50,100,1,'%'],['sys','Systolic',0,250,1,'mmHg'],['dia','Diastolic',0,150,1,'mmHg'],['etco2','EtCO₂',0,80,1,'mmHg'],['rr','Resp rate',0,50,1,'/min']]};
 const Ctl={
- start(code){this.code=code;store.set('ctl',{code});
+ start(code){this.code=code;store.set('ctl',{code});this.sentAt={};
   this.S=Object.assign({},DEFAULT_S,store.get('stage',{}));this.L=Object.assign({},this.S);this.rev=0;this.cfg=Object.assign({},DEFAULT_CFG,store.get('cfg',{}));this.cfgRev=Date.now();
   this.auto=false;this.seenShock=new Set();this.log=store.get('log.'+code,[]);this.seen=new Set(this.log.map(e=>e.i));
   $('cCode').textContent=code;this.art=null;this.prevId=null;this.libCat='all';this.caseId=store.get('caseId','c_inf');this.build();this.buildArt();this.renderCases();
@@ -1100,24 +1160,50 @@ const Ctl={
     stages:(Array.isArray(x.stages)?x.stages:[]).filter(s=>Array.isArray(s)&&typeof s[0]==='string').slice(0,20).map(s=>[s[0].slice(0,40),clean(s[1])]),
     arts:(Array.isArray(x.arts)?x.arts:[]).filter(a=>typeof a==='string').slice(0,40)});n++}
   store.set('cases',my);this.renderCases();toast(n?'Imported '+n+' case'+(n>1?'s':''):'No cases found in that text')},
- buildArt(){const cats=$('libCats');cats.innerHTML='';[['all','All']].concat(Object.entries(ARTCATS)).forEach(([k,l])=>{const b=el('button',null,l);b.dataset.k=k;b.onclick=()=>{this.libCat=k;this.renderLib()};cats.appendChild(b)});
+ buildArt(){const uc=$('uaCat');if(!uc.options.length){Object.entries(ARTCATS).forEach(([k,l])=>{const o=el('option',null,l);o.value=k;uc.appendChild(o)});uc.value='media'}
+  const cats=$('libCats');cats.innerHTML='';[['all','All']].concat(Object.entries(ARTCATS)).forEach(([k,l])=>{const b=el('button',null,l);b.dataset.k=k;b.onclick=()=>{this.libCat=k;this.renderLib()};cats.appendChild(b)});
   this.renderLib();if(!this._ll){this._ll=1;libListeners.push(()=>{if($('ctl').classList.contains('on')){this.renderLib();this.renderCat()}})}},
  renderLib(){const q=$('libQ').value.trim().toLowerCase(),L=$('libList');L.innerHTML='';document.querySelectorAll('#libCats button').forEach(b=>b.classList.toggle('on',b.dataset.k===this.libCat));
   const c=this.curCase();let last='';
-  for(const it of ART){if(this.libCat!=='all'&&it.cat!==this.libCat)continue;if(q&&!(it.title+' '+it.show).toLowerCase().includes(q))continue;
+  const items=Object.keys(ARTCATS).flatMap(k=>ART.filter(a=>a.cat===k&&!a.rcv));
+  for(const it of items){if(this.libCat!=='all'&&it.cat!==this.libCat)continue;if(q&&!(it.title+' '+it.show).toLowerCase().includes(q))continue;
    if(it.cat!==last){last=it.cat;L.appendChild(el('div','libh',ARTCATS[it.cat]||it.cat))}
    const row=el('div','libi'+(this.prevId===it.id?' sel':'')+(this.art&&this.art.id===it.id?' live':''));row.appendChild(el('span',null,it.title));
-   if(c&&c.arts&&c.arts.includes(it.id))row.appendChild(el('span','c','in case'));row.onclick=()=>this.preview(it.id);L.appendChild(row)}
+   if(c&&c.arts&&c.arts.includes(it.id))row.appendChild(el('span','c','in case'));else if(it.mine)row.appendChild(el('span','c mine','mine'));row.onclick=()=>this.preview(it.id);L.appendChild(row)}
   if(!L.children.length)L.appendChild(el('p','hint','Nothing matches.'))},
  renderCat(){const h=$('caseCat');if(!h)return;h.innerHTML='';const all=this.allCases().slice().sort((a,b)=>(b.id===this.caseId)-(a.id===this.caseId));
   for(const c of all){const d=el('div','catc'+(c.id===this.caseId?' cur':''));d.appendChild(el('b',null,c.name+(c.mine?' (mine)':'')));if(c.brief)d.appendChild(el('p',null,c.brief));
    const ch=el('div','chips');(c.arts||[]).forEach(id=>{const it=ARTID[id];const b=el('button',null,it?it.title:id);b.onclick=()=>this.preview(id);ch.appendChild(b)});d.appendChild(ch);
    if(c.id!==this.caseId){const u=el('button',null,'Select this case');u.style.alignSelf='flex-start';u.onclick=()=>{this.caseId=c.id;store.set('caseId',c.id);this.renderCases()};d.appendChild(u)}
    h.appendChild(d)}},
- preview(id){const it=ARTID[id];this.prevId=id;$('artPrevT').textContent=it?'Learners see the heading "'+it.show+'". Category: '+(ARTCATS[it.cat]||it.cat):'Not in this library.';renderArt(it,$('artPrev'),false);this.renderLib();this.renderPin()},
+ preview(id){const it=ARTID[id];this.prevId=id;$('artPrevT').textContent=it?'Learners see the heading "'+it.show+'". Category: '+(ARTCATS[it.cat]||it.cat):'Not in this library.';renderArt(it,$('artPrev'),false);$('artDel').classList.toggle('hidden',!(it&&it.mine));this.renderLib();this.renderPin()},
+ sendItem(id,force){const it=ARTID[id];if(!it||!it.mine||!it.rec||!this.link)return;const r=it.rec,d=r.data||'',CH=20000,n=Math.max(1,Math.ceil(d.length/CH)),now=Date.now();
+  if(!force&&now-(this.sentAt[id]||0)<Math.max(8000,n*45+4000))return;this.sentAt[id]=now;
+  const m={show:r.show,cat:r.cat,type:r.type,caption:r.caption,url:r.url};
+  for(let i=0;i<n;i++)setTimeout(()=>{this.link&&this.link.sendBlob({id,i,n,m,d:d.slice(i*CH,(i+1)*CH)})},i*45)},
+ async addMine(src,isFile){const cat=$('uaCat').value||'media';let rec;
+  try{if(isFile){const f=src,vid=/^video\//.test(f.type);if(!vid&&!/^image\//.test(f.type)){toast('Pick an image or a video file');return}
+    if(vid&&f.size>2.5e6){toast('That video is over 2.5 MB. Trim it, or paste a link instead');return}
+    toast('Adding…');const data=vid?await readAs(f):await imgToData(f);
+    rec={type:vid?'video':'image',data,title:$('uaTitle').value.trim()||f.name.replace(/\.[^.]+$/,'')}}
+   else{const u=String(src).trim();if(!/^https:\/\//i.test(u)){toast('Paste a link that starts with https://');return}
+    rec={type:/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)?'video':'image',url:u,title:$('uaTitle').value.trim()||decodeURIComponent(u.split(/[?#]/)[0].split('/').pop()||'Linked image').slice(0,80)}}}
+  catch(e){toast('Could not read that file');return}
+  rec=cleanUser(Object.assign(rec,{id:'u_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cat,show:$('uaShow').value.trim()||(cat==='ecg'?'12-lead ECG':ARTCATS[cat]),caption:$('uaCap').value.trim()}),false);
+  if(!rec){toast('Could not add that');return}
+  addUser(rec);try{await IDB.put(rec);toast('Added to your library')}catch(e){toast('Added for now, but this browser would not save it (storage full or private mode)')}
+  ['uaTitle','uaShow','uaCap','uaUrl'].forEach(k=>$(k).value='');this.libCat='all';$('libQ').value='';this.preview(rec.id)},
+ async delMine(){const it=ARTID[this.prevId];if(!it||!it.mine)return;delArt(it.id);try{await IDB.del(it.id)}catch(e){}this.prevId=null;renderArt({kind:'loading',text:'Deleted.'},$('artPrev'),false);$('artDel').classList.add('hidden');$('artPrevT').textContent='Pick an item to preview it.';this.renderLib();this.renderCat();toast('Deleted '+it.title)},
+ exportMine(){const items=ART.filter(a=>a.mine).map(a=>a.rec);if(!items.length){toast('You have not added any artefacts yet');return}
+  const b=new Blob([JSON.stringify({app:'ShockER',kind:'artefacts',v:1,items})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='shocker-artefacts.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},
+ async importMine(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast('That file is not a ShockER artefacts export');return}
+  const list=Array.isArray(j)?j:(j&&Array.isArray(j.items)?j.items:[]);let n=0;
+  for(const x of list){const r=cleanUser(x,false);if(!r)continue;addUser(r);try{await IDB.put(r)}catch(e){}n++}
+  this.renderLib();this.renderCat();toast(n?'Imported '+n+' artefact'+(n>1?'s':''):'No artefacts found in that file')},
  renderPin(){const c=this.curCase(),b=$('artPin');if(!c||!c.mine||!this.prevId){b.classList.add('hidden');return}b.classList.remove('hidden');b.textContent=(c.arts||[]).includes(this.prevId)?'Unpin from '+c.name:'Pin to '+c.name},
  togglePin(){const id=this.prevId;this.editMine(c=>{c.arts=c.arts||[];const i=c.arts.indexOf(id);if(i<0)c.arts.push(id);else c.arts.splice(i,1)});this.renderLib()},
  showArtOnMon(id,note){if(id!=='note'&&!ARTID[id]){toast('Pick an item first');return}this.art={id,n:Date.now()};if(note)this.art.note=note;this.send(true);
+  if(id!=='note'&&ARTID[id].mine){this.sendItem(id,true);if(!this.link.canShare)setTimeout(()=>toast('Your own artefacts reach other devices only when the session runs from the public site link'),2300)}
   const t=id==='note'?note.t:ARTID[id].title;$('artNow').textContent='On the monitor: '+t;this.addLog('Showed on monitor: '+t);this.renderLib()},
  hideArtOnMon(){if(!this.art)return;this.art=null;this.send(true);$('artNow').textContent='';this.addLog('Removed result from the monitor');this.renderLib()},
  tab(t){$('ctMon').classList.toggle('on',t==='mon');$('ctArt').classList.toggle('on',t==='art');$('cMonTab').classList.toggle('hidden',t!=='mon');$('cArtTab').classList.toggle('hidden',t!=='art');if(t==='art'){this.renderLib();this.renderCat()}},
@@ -1176,6 +1262,7 @@ const Ctl={
   mons.forEach(m=>{
    if(!this.knownMon)this.knownMon=new Set();if(!this.knownMon.has(m.uid)){this.knownMon.add(m.uid);if(m.shock&&m.shock.id)this.seenShock.add(m.shock.id)}
    const g=document.createElement('div');g.className='stat';const chip=(l,val,cls)=>{const c=document.createElement('div');c.className='chip '+(cls||'');const s=document.createElement('span');s.textContent=l;const b=document.createElement('b');b.textContent=val;c.append(s,b);g.appendChild(c)};
+   if(m.need)this.sendItem(String(m.need));
    const d=m.dev||{},df=m.df||{},pc=m.pc||{};
    chip('ECG leads',d.leads?'on':'off',d.leads?'ok':'no');chip('Pads',d.pads?'on':'off',d.pads?'ok':'no');chip('SpO₂ probe',d.spo2?'on':'off',d.spo2?'ok':'no');
    chip('BP cuff',d.cuff?'on':'off',d.cuff?'ok':'no');chip('EtCO₂',d.co2?'on':'off',d.co2?'ok':'no');chip('Showing',String(d.lead||'-'));
@@ -1183,6 +1270,7 @@ const Ctl={
    chip('Pacer',pc.on?(pc.mode+' '+(+pc.rate)+' ppm'):'off',pc.on?'hot':'');chip('Output',(+pc.ma||0)+' mA',pc.on?((+pc.ma>=this.cfg.thr)?'ok':'no'):'');
    if(pc.on){const el=+pc.ma>=this.cfg.thr,me=el&&this.cfg.mech&&+pc.ma>=this.cfg.mthr;chip('Electrical capture',el?'yes':'no',el?'ok':'no');chip('Mechanical capture',me?'yes':'no',me?'ok':'no')}
    chip('NIBP auto',m.nibp?m.nibp+' min':'off');
+   if(m.need){const it=ARTID[m.need];chip('Sending',it?it.show:'your artefact',it&&it.mine?'hot':'no')}
    if(m.art){const[aid,cl]=String(m.art).split(':');const it=ARTID[aid];chip('On screen',(aid==='note'?'note':(it?it.show:aid))+(cl?' (closed by learners)':''),cl?'':'hot')}
    host.appendChild(g);
    (m.log||[]).forEach(e=>{if(e&&e.i&&!this.seen.has(e.i)){this.seen.add(e.i);this.log.push({i:String(e.i),t:String(e.t),m:'Monitor: '+String(e.m)});this.logDirty=1}});
@@ -1200,7 +1288,14 @@ $('caseSel').onchange=e=>{Ctl.caseId=e.target.value;store.set('caseId',Ctl.caseI
 tap('caseStart',()=>Ctl.startCase());tap('imp',()=>Ctl.nudge(1));tap('det',()=>Ctl.nudge(-1));
 tap('caseSave',()=>Ctl.saveCase());tap('caseStage',()=>Ctl.addStage());tap('caseDel',()=>Ctl.delCase());tap('caseExport',()=>Ctl.exportCases());tap('caseImport',()=>Ctl.importCases());
 $('libQ').addEventListener('input',()=>Ctl.renderLib());
-tap('artShow',()=>Ctl.showArtOnMon(Ctl.prevId));tap('artHide',()=>Ctl.hideArtOnMon());tap('artPin',()=>Ctl.togglePin());
+tap('artShow',()=>Ctl.showArtOnMon(Ctl.prevId));
+tap('uaFile',()=>$('uaFileIn').click());$('uaFileIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)Ctl.addMine(f,true)});
+tap('uaAddUrl',()=>Ctl.addMine($('uaUrl').value,false));tap('artDel',()=>Ctl.delMine());tap('uaExport',()=>Ctl.exportMine());
+tap('uaImport',()=>$('uaImpIn').click());$('uaImpIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)Ctl.importMine(f)});
+const closeFs=()=>{$('artFs').classList.add('hidden');renderArt({kind:'loading',text:''},$('artFsBody'),false)};
+tap('artFsBtn',()=>{const it=ARTID[Ctl.prevId];if(!it){toast('Pick an item first');return}$('artFsT').textContent=it.title+'  ·  learners see "'+it.show+'"';$('artFs').classList.remove('hidden');renderArt(it,$('artFsBody'),false)});
+tap('artFsClose',closeFs);tap('artFsShow',()=>Ctl.showArtOnMon(Ctl.prevId));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('artFs').classList.contains('hidden'))closeFs()});tap('artHide',()=>Ctl.hideArtOnMon());tap('artPin',()=>Ctl.togglePin());
 tap('noteShow',()=>{const t=$('noteT').value.trim().slice(0,60),x=$('noteX').value.trim().slice(0,700);if(!x){toast('Type the note first');return}Ctl.showArtOnMon('note',{t:t||'Note',x})});
 tap('autoSend',()=>{Ctl.auto=!Ctl.auto;if(Ctl.auto)Ctl.send();Ctl.renderForm()});
 tap('clogCopy',()=>{const txt=Ctl.log.map(e=>e.t+'  '+e.m).join('\n');navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast('Log copied')).catch(()=>toast('Copy not allowed here'))});
