@@ -142,13 +142,14 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:#0b1016;bor
 .stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .chip{background:#16202b;border-radius:8px;padding:6px 8px;font-size:13px;display:flex;justify-content:space-between;gap:6px}
 .chip b{font-weight:700}.chip.ok b{color:#6cf0a0}.chip.no b{color:#ff8c99}.chip.hot b{color:var(--charge)}
-.prev{position:relative;height:150px;background:#000;border-radius:10px;overflow:hidden}
+.prev{position:relative;height:210px;background:#000;border-radius:10px;overflow:hidden}
 .prev canvas{position:absolute;inset:0;width:100%;height:100%}
 .prev span{position:absolute;left:8px;top:4px;font-size:12px;color:var(--mute)}
 .clog{max-height:260px;overflow:auto;font-size:13px}
 .hint{font-size:13px;color:var(--mute);margin:0}
 .ctabs{display:flex;gap:6px;align-items:center;padding:10px 16px 0;max-width:1500px;margin:0 auto}
 .ctabs button{font-weight:700;background:#16202b;min-width:120px}.ctabs button.on{background:#e8eef5;color:#0a0e13}
+.artc{grid-column:1/-1}.artc .row{display:flex;gap:8px;flex-wrap:wrap}.artc p{margin:4px 0}#aNote b{font-weight:700}#aNote{background:#0b1016;border-radius:10px;padding:8px 12px;font-size:15px}
 .casecard{grid-column:1/-1}.casecard h3{margin:0}
 .impb{background:#14532d;color:#d6ffe6;font-weight:700}.detb{background:#6b1d26;color:#ffd9de;font-weight:700}
 #caseStages button{background:#2a2140;color:#e9dcff}
@@ -279,6 +280,8 @@ input{-webkit-user-select:text;user-select:text}
     <span class="vsep"></span>
     <button id="bLead">Lead II</button>
     <button id="bSize">Size ×1</button>
+    <button id="bFlush">Fast flush</button>
+    <button id="bBig">Large ABP</button>
     <button id="bNibp">Start NIBP</button>
     <button id="bNibpAuto">Auto NIBP: off</button>
     <button id="bMute">🔔 Mute alarms</button>
@@ -300,7 +303,7 @@ input{-webkit-user-select:text;user-select:text}
     <button class="send" id="sendBtn">Update monitor</button>
     <button id="cExit" title="Leave session">✕</button>
   </div>
-  <div class="ctabs"><button id="ctMon" class="on">Monitor</button><button id="ctArt">Artefacts</button><span class="lbl" id="artNow"></span></div>
+  <div class="ctabs"><button id="ctMon" class="on">Monitor</button><button id="ctAbp">Arterial line</button><button id="ctArt">Artefacts</button><span class="lbl" id="artNow"></span></div>
   <div class="cgrid" id="cMonTab">
     <div class="cc casecard">
       <div class="row"><h3 style="margin-right:4px">Case</h3><select id="caseSel" aria-label="Case" style="min-width:220px;flex:1;max-width:420px"></select><button id="caseStart" class="send">Start case</button>
@@ -346,6 +349,16 @@ input{-webkit-user-select:text;user-select:text}
       <h3 style="margin-top:8px">Event log</h3>
       <div class="row"><button id="clogCopy">Copy log</button><button id="clogClear">Clear</button></div>
       <div class="clog log" id="clog"></div>
+    </div>
+  </div>
+  <div class="cgrid hidden" id="cAbpTab">
+    <div class="cc artc">
+      <h3>Arterial line</h3>
+      <p class="hint">Tap a waveform to send it to the monitor straight away. It loads a matching heart rate, BP and breathing rate, which you can then change under Vitals on the Monitor tab. Learners never see these names or notes.</p>
+      <h4>Patient waveform</h4><div class="tg" id="apatT"></div>
+      <h4>Line and transducer</h4><div class="tg" id="alineT"></div>
+      <div class="row"><button id="cFlush" class="send">Fast flush</button><button id="cBig">Large ABP view</button></div>
+      <div id="aNote"></div>
     </div>
   </div>
   <div class="agrid hidden" id="cArtTab">
@@ -406,7 +419,7 @@ const PRESETS={
  asy:['Asystole',{rhythm:'asys',pulse:false,etco2:8,rr:10}],pea:['PEA',{hr:58,pulse:false,etco2:12,rr:10}],
  rosc:['ROSC',{hr:108,sys:96,dia:58,spo2:94,etco2:42,rr:12,cpr:false}]
 };
-const DEFAULT_S=Object.assign({},RBASE,{cpr:false,cprq:'good',ie:2,perf:'normal',art:true});
+const DEFAULT_S=Object.assign({},RBASE,{cpr:false,cprq:'good',ie:2,perf:'normal',art:true,apat:'normal',aline:'ok',abig:false});
 const DEFAULT_CFG={shTo:'none',shN:1,shJ:0,vfUnsync:true,thr:60,mthr:80,mech:true};
 const RKEYS=['rhythm','hr','ar','ratio','pr','st','pvc','pulse'];
 const pick=(o,ks)=>{const r={};for(const k of ks)if(o[k]!==undefined)r[k]=o[k];return r};
@@ -423,6 +436,42 @@ const WV={lbbb:{I:.9,II:.6,III:-.25,aVR:-.75,aVL:.8,aVF:.2,V1:-1,V2:-1.25,V3:-.9
  vt:{I:-.6,II:.9,III:1.1,aVR:-.5,aVL:-.9,aVF:1,V1:1,V2:1.1,V3:1,V4:.9,V5:.75,V6:.55}};
 const MONL={I:{p:.08,q:.05,r:.7,s:.12,t:.22,st:-.5,w:.7},II:{p:.14,q:.08,r:1.1,s:.25,t:.28,st:1,w:1},III:{p:.06,q:.04,r:.5,s:.15,t:.14,st:1.1,w:.5},PADS:{p:.12,q:.07,r:.95,s:.22,t:.24,st:.8,w:.85}};
 
+/* ================= arterial line: beat shapes, patterns and the transducer ================= */
+function pchip(a){const n=a.length,h=[],s=[],m=Array(n).fill(0);for(let i=0;i<n-1;i++){h[i]=a[i+1][0]-a[i][0];s[i]=(a[i+1][1]-a[i][1])/h[i]}
+ for(let i=1;i<n-1;i++)if(s[i-1]*s[i]>0){const w=2*h[i]+h[i-1],v=h[i]+2*h[i-1];m[i]=(w+v)/(w/s[i-1]+v/s[i])}m[n-1]=s[n-2]*.5;
+ return x=>{if(x<=a[0][0])return a[0][1];let i=0;while(i<n-2&&x>a[i+1][0])i++;const u=Math.min(1,(x-a[i][0])/h[i]),q=u*u,c=q*u;return a[i][1]*(2*c-3*q+1)+h[i]*m[i]*(c-2*q+u)+a[i+1][1]*(3*q-2*c)+h[i]*m[i+1]*(c-q)}}
+const SHAPES={
+ normal:[[0,0],[.03,.12],[.07,.74],[.11,1],[.17,.87],[.25,.6],[.31,.4],[.36,.46],[.42,.42]],
+ dilated:[[0,0],[.025,.2],[.055,.86],[.08,1],[.13,.76],[.19,.47],[.26,.23],[.32,.1],[.365,.145],[.41,.11]],
+ constricted:[[0,0],[.03,.18],[.07,.76],[.1,.9],[.14,1],[.19,.93],[.24,.75],[.28,.65],[.325,.72],[.4,.63]],
+ lowsv:[[0,0],[.03,.18],[.07,.86],[.095,1],[.14,.78],[.19,.5],[.225,.4],[.265,.48],[.31,.42]],
+ stiff:[[0,0],[.03,.18],[.07,.6],[.1,.71],[.13,.76],[.2,1],[.26,.86],[.32,.5],[.36,.53],[.42,.44]],
+ as:[[0,0],[.04,.1],[.08,.34],[.105,.42],[.13,.45],[.18,.72],[.25,.97],[.29,1],[.34,.88],[.41,.62],[.48,.47]],
+ ar:[[0,0],[.03,.24],[.065,.88],[.09,1],[.14,.8],[.2,.96],[.26,.66],[.33,.34],[.4,.2]],
+ hocm:[[0,0],[.025,.26],[.055,.93],[.075,1],[.12,.6],[.155,.55],[.215,.76],[.27,.68],[.33,.42],[.37,.46],[.43,.41]]};
+const TAU={normal:.55,dilated:.3,constricted:.8,lowsv:.4,stiff:.45,as:.55,ar:.3,hocm:.55};
+const FSHAPE={};for(const k in SHAPES)FSHAPE[k]=pchip(SHAPES[k]);
+/* patient patterns. set = what is loaded with the pattern; see / why = instructor notes, never shown to learners */
+const APAT={
+ normal:{n:'Normal',set:{hr:75,sys:120,dia:74,rr:14},see:'Quick upstroke, clear dicrotic notch, smooth diastolic runoff.',why:'The reference to compare everything else with.'},
+ dilated:{n:'Vasodilated',set:{hr:108,sys:92,dia:38,rr:22},see:'Steep up and steep down. Low, late dicrotic notch. Low diastolic, wide pulse pressure.',why:'Septic shock, anaphylaxis, spinal or epidural block, vasodilators.'},
+ constricted:{n:'Vasoconstricted, high resistance',set:{hr:76,sys:172,dia:104,rr:14},see:'High diastolic. The dicrotic notch sits high, close to the peak.',why:'Vasopressors, cold, pain, phaeochromocytoma.'},
+ lowsv:{n:'Low stroke volume',set:{hr:126,sys:86,dia:64,rr:24},see:'Small, narrow pulses at a fast rate. The diastolic is held up.',why:'Haemorrhage, cardiogenic shock, tamponade.'},
+ stiff:{n:'Stiff arteries',set:{hr:70,sys:186,dia:68,rr:14},see:'Shoulder on the upstroke, then a late systolic peak. Wide pulse pressure.',why:'Older age, long-standing hypertension.'},
+ ppv:{n:'Ventilated: pulse pressure variation',sh:'lowsv',set:{hr:104,sys:104,dia:62,rr:16},see:'Pulse pressure rises with the ventilator breath and falls after it. Above about 13% suggests fluid responsiveness.',why:'Hypovolaemia. Only valid with a regular rhythm, fully controlled ventilation and a tidal volume of about 8 mL/kg.'},
+ paradox:{n:'Pulsus paradoxus',sh:'lowsv',set:{hr:116,sys:112,dia:70,rr:20},see:'Systolic falls by more than 10 mmHg on inspiration (spontaneous breathing).',why:'Tamponade, severe asthma or COPD.'},
+ as:{n:'Aortic stenosis',set:{hr:72,sys:102,dia:68,rr:14},see:'Slow, slurred upstroke with a late, low peak. The notch is hard to see.',why:'Looks like overdamping, so do a fast flush before blaming the valve.'},
+ ar:{n:'Aortic regurgitation',set:{hr:86,sys:164,dia:46,rr:16},see:'Sharp upstroke, often a double peak, then a rapid fall to a low diastolic. The notch is lost.',why:'Chronic severe regurgitation. Acute regurgitation may not widen the pulse pressure.'},
+ alternans:{n:'Pulsus alternans',sh:'normal',set:{hr:98,sys:108,dia:70,rr:20},see:'Regular rhythm, with strong and weak beats alternating.',why:'Severe left ventricular failure.'},
+ af:{n:'Atrial fibrillation',sh:'normal',set:{rhythm:'af',hr:92,sys:122,dia:72,rr:16},see:'Irregular beats of varying height. Short gaps give small pulses.',why:'Use the MAP or an average. Pulse pressure variation is not valid here.'}};
+const ALINE={
+ ok:{n:'Line working well',fn:15,z:.45,see:'Fast flush gives a square wave, then 1 or 2 quick bounces.',why:'The line can be trusted.'},
+ under:{n:'Underdamped',fn:6,z:.085,see:'Tall narrow systolic spike and extra ripples. Systolic reads too high, MAP is about right. Many bounces after a fast flush.',why:'Long or compliant tubing, added connectors, catheter whip, tachycardia. Shorten the tubing, remove extra connectors.'},
+ over:{n:'Overdamped',fn:2.1,z:1.15,see:'Slurred, rounded wave with no notch. Systolic reads too low, diastolic too high, MAP is about right. No bounce after a fast flush.',why:'Air bubble, clot, kink, low flush bag pressure.'},
+ low:{n:'Transducer too low',fn:15,z:.45,off:15,see:'Same shape, but everything reads about 15 mmHg too high (drawn for 20 cm).',why:'Relevel to the phlebostatic axis. About 7.5 mmHg for every 10 cm.'},
+ high:{n:'Transducer too high',fn:15,z:.45,off:-15,see:'Same shape, but everything reads about 15 mmHg too low (drawn for 20 cm).',why:'Relevel to the phlebostatic axis. About 7.5 mmHg for every 10 cm.'},
+ blocked:{n:'Blocked or closed',fn:2.1,z:1.15,see:'Pulsation fades to a flat line while the ECG and pleth carry on.',why:'Clot, kink, catheter tip against the wall, stopcock turned off. Check the patient first.'}};
+
 /* ================= rhythm engine ================= */
 class Engine{
  constructor(){this.DT=1/250;this.p=Object.assign({},DEFAULT_S);this.lead=Object.assign({noise:.012},MONL.II);this.morph={};this.cA=0;this.cV=0;
@@ -430,9 +479,10 @@ class Engine{
   this.osc=[...Array(6)].map(()=>({f:2.5+Math.random()*5,ph:Math.random()*6.3,a:.3+Math.random()*.7}));this.tph=0;
   this.fo=[...Array(3)].map(()=>({f:5+Math.random()*4,ph:Math.random()*6.3,a:.6}));
   this.pace={on:false,mode:'demand',rate:70,ma:0,thr:60,mthr:80,mech:true};this.nextPace=0;this.lastV=-9;this.co2Ph=0;this.cprPh=0;
+  this.aq=[];this.ab=null;this.pT=null;this.xy=null;this.xv=0;this.flushTo=-9;this.am=[];this.ac=null;
   this.out={ecg:0,pl:0,abp:0,co2:0,mark:false};}
- reset(t){this.t=t;this.beats=[];this.spikes=[];this.g={next:t+.3};this.nextPace=t+.2}
- setParams(np){const old=this.p.rhythm;this.p=Object.assign({},np);if(np.rhythm!==old){this.beats=this.beats.filter(b=>b.tQ<=this.t+.02);this.g={next:Math.max(this.t+.25,this.blank)}}}
+ reset(t){this.aq=[];this.ab=null;this.ac=null;this.am=[];this.flushTo=-9;this.t=t;this.beats=[];this.spikes=[];this.g={next:t+.3};this.nextPace=t+.2}
+ setParams(np){const old=this.p.rhythm;if(np.apat!==this.p.apat||np.aline!==this.p.aline||old!==np.rhythm){this.am=[];this.ac=null;if(np.apat!==this.p.apat)this.snap=true}this.p=Object.assign({},np);if(np.rhythm!==old){this.beats=this.beats.filter(b=>b.tQ<=this.t+.02);this.g={next:Math.max(this.t+.25,this.blank)}}}
  capturing(){const p=this.pace,r=this.p.rhythm;return p.on&&p.ma>=p.thr&&r!=='vfc'&&r!=='vff'&&r!=='tdp'}
  suppressIntrinsic(){return this.capturing()&&(this.pace.mode==='fixed'||this.p.hr<this.pace.rate)}
  mk(tQ,kind,o){const rr=o.rr||.8;const b=Object.assign({tQ,kind,p:false,pr:.16,a:1,k:1,st:0,rr,qt:clamp(.4*Math.sqrt(rr),.26,.46),mech:0,done:false},o);
@@ -501,7 +551,7 @@ class Engine{
   let e=0;const inBlank=t<this.blank;this.cA=0;this.cV=0;
   if(!inBlank){
    for(const b of this.beats){const d=t-b.tQ;
-    if(!b.done&&d>=.04&&b.kind!=='pOnly'){b.done=true;if(!b.hide){o.mark=true;if(b.kind!=='paced')this.lastV=t-.04;this.vb.push(t);if(this.vb.length>14)this.vb.shift();if(b.mech)this.lastMech=b;}}}
+    if(!b.done&&d>=.04&&b.kind!=='pOnly'){b.done=true;if(!b.hide){o.mark=true;if(b.kind!=='paced')this.lastV=t-.04;this.vb.push(t);if(this.vb.length>14)this.vb.shift();if(b.mech){this.lastMech=b;this.aq.push(b)}}}}
    if(p.rhythm==='af'){let s=0;for(const q of this.fo){q.f=clamp(q.f+(Math.random()-.5)*dt*8,4.5,9);q.ph+=6.2832*q.f*dt;s+=Math.sin(q.ph)}this.cA=.035*s}
    if(p.rhythm==='flutter'){const f=frac(t*clamp(p.ar,200,350)/60);this.cA=f<.75?.13-.3*(f/.75):-.17+.3*((f-.75)/.25)}
    if(p.rhythm==='vfc'||p.rhythm==='vff'){let s=0;for(const q of this.osc){q.f=clamp(q.f+(Math.random()-.5)*dt*40,2.5,8.5);q.a=clamp(q.a+(Math.random()-.5)*dt*6,.05,1);q.ph+=6.2832*q.f*dt;s+=q.a*Math.sin(q.ph)}
@@ -515,16 +565,13 @@ class Engine{
   e+=.025*Math.sin(t*1.4)+(Math.random()-.5)*this.lead.noise;
   o.ecg=e*(this.lead.g||1);
   // pulse waves
-  let pl=0,abp;const lm=this.lastMech;
+  let pl=0,abp;
   for(const b of this.beats){if(!b.mech||b.hide)continue;const sc=Math.max(1,.75/b.rr);const x=(t-(b.tQ+.24))*sc;if(x>-.05&&x<1.4)pl+=b.mech*(G(x,.14,.055)+.35*G(x,.36,.07))}
   pl*=p.perf==='low'?.28:1;
-  const sys=this.v?this.v.sys:p.sys,dia=this.v?this.v.dia:p.dia;
-  if(lm&&t-lm.tQ<6){let x=t-(lm.tQ+.08),rr=lm.rr;const sc=Math.max(1,.75/rr);x*=sc;rr*=sc;
-   const base=x<=rr?dia:10+(dia-10)*Math.exp(-(x-rr)/1.1);abp=base+(sys-dia)*lm.mech*this.aShape(x,rr)}
-  else abp=10;
+  abp=this.artery(t);
   let cs=0;
   if(p.cpr){const u=frac(this.cprPh);cs=u<.5?Math.pow(Math.sin(Math.PI*u/.5),2):0;const pk=p.cprq==='good'?72:38;abp=Math.max(abp,(p.cprq==='good'?22:10)+cs*(pk-12));pl+=cs*.35}
-  o.pl=pl;o.abp=abp+(Math.random()-.5)*.6;
+  o.pl=pl;o.abp=this.transduce(t,abp)+(Math.random()-.5)*.6;
   // capnography
   const rr=this.v?this.v.rr:p.rr,et=this.v?this.v.etco2:p.etco2;
   if(rr>0){this.co2Ph+=dt*rr/60;const u=frac(this.co2Ph),fi=1/(1+(+p.ie||2));const ex=1-fi;
@@ -533,11 +580,44 @@ class Engine{
   if(this.beats.length>60)this.beats=this.beats.filter(b=>b.tQ>t-2.5);
   if(this.spikes.length>8)this.spikes=this.spikes.filter(s=>s>t-.5);
   return o}
- aShape(x,rr){if(x<0)return 0;let s;
-  if(x<.09)s=Math.pow(Math.sin(Math.PI/2*x/.09),2);
-  else if(x<.3)s=1-.3*((x-.09)/.21);
-  else{const tau=.35,e0=Math.exp(-(rr-.3)/tau);s=rr<=.3?0:.7*(Math.exp(-(x-.3)/tau)-e0)/(1-e0)}
-  s+=-.07*G(x,.3,.012)+.05*G(x,.34,.02);return Math.max(0,s)}
+ /* how far into inspiration: 0 to 1 during the breath in, then fades. lead = seconds ahead */
+ insp(lead){const p=this.p,rr=this.v?this.v.rr:p.rr;if(!(rr>0))return 0;const T=60/rr,fi=1/(1+(+p.ie||2)),u=frac(this.co2Ph+lead/T),ex=1-fi;
+  return u>=ex?Math.sin(Math.PI/2*(u-ex)/fi):Math.exp(-u*T/.55)}
+ /* true pressure in the artery. Each beat starts from wherever the last one had run off to */
+ artery(t){const p=this.p,pk=APAT[p.apat]?p.apat:'normal',sk=APAT[pk].sh||pk,sh=SHAPES[sk]||SHAPES.normal,f=FSHAPE[sk]||FSHAPE.normal,sys=this.v?this.v.sys:p.sys,dia=this.v?this.v.dia:p.dia;
+  const td=sh[sh.length-1][0],dn=sh[sh.length-1][1],tau=TAU[sk]||.55;
+  if(this.pT==null)this.pT=hasPulse(p)?dia:10;
+  if(this.aq.length&&t>=this.aq[0].tQ+.16){const b=this.aq.shift(),o=this.ab,gap=o?t-o.on:0;
+   const rr=p.rhythm==='af'?60/clamp(p.hr,10,300):b.pvc?(o?o.rr:.8):b.rr;let k=b.mech;
+   if(p.rhythm==='af'&&gap){const l=clamp(gap/rr*.65,.2,1.6);k*=1.12*(1-Math.exp(-(l-.17)/.24))}
+   if(o&&o.pvc)k*=1.12;
+   if(this.snap){this.snap=false;this.pT=dia}
+   const n=o?o.n+1:0;if(pk==='alternans')k*=n%2?.74:1.19;
+   if(pk==='ppv')k*=.88+.25*this.insp(.35);if(pk==='paradox')k*=1-.44*this.insp(.4);
+   k*=clamp(1-.6*(this.pT-dia)/Math.max(15,sys-dia),.3,1.4);
+   this.ab={on:t,p0:this.pT,k,rr,n,pvc:!!b.pvc};
+   if(this.ac&&this.ac.n>5){const c=this.ac;this.am.push([c.hi,c.lo,c.s/c.n,c.ts/c.n]);if(this.am.length>(p.rhythm==='af'||pk==='ppv'||pk==='paradox'?10:5))this.am.shift()}
+   this.ac=t>this.flushTo+1.2?{hi:-1e9,lo:1e9,s:0,ts:0,n:0}:null}
+  const b=this.ab;
+  if(b){const sc=Math.max(1,(td+.13)/b.rr),x=(t-b.on)*sc,RR=b.rr*sc,PP=sys-dia,e=Math.exp(-(RR-td)/tau),fl=dia-PP*dn*e/(1-e);
+   if(x<=td)this.pT=b.p0+PP*b.k*f(x);
+   else if(x<=RR*1.2||(p.rhythm==='af'&&x<RR*2))this.pT+=(fl-this.pT)*(1-Math.exp(-this.DT*sc/tau));
+   else this.pT+=(10-this.pT)*(1-Math.exp(-this.DT/1.5));
+  }else this.pT+=(10-this.pT)*(1-Math.exp(-this.DT/1.5));
+  this.pT=clamp(this.pT,0,320);
+  return Math.max(0,this.pT+(pk==='ppv'?2.5*this.insp(0):pk==='paradox'?-5*this.insp(0):0))}
+ /* catheter, tubing and transducer behave as a second-order system: natural frequency fn, damping coefficient z */
+ transduce(t,x){const L=ALINE[this.p.aline]||ALINE.ok,dt=this.DT/8,w=6.2832*L.fn;this.pM=this.pM==null?x:this.pM+(x-this.pM)*this.DT/1.2;
+  let u=x+(L.off||0);
+  if(this.p.aline==='blocked'){if(this.bk==null){this.bk=this.pM;this.bT=t}u=this.bk+(x-this.bk)*Math.exp(-(t-this.bT)/.35)}else this.bk=null;
+  if(this.xy==null)this.xy=u;
+  if(t<this.flushTo){this.xy=300;this.xv=0;this.am=[];this.ac=null;return 300}
+  for(let i=0;i<8;i++){this.xv+=(w*w*(u-this.xy)-2*L.z*w*this.xv)*dt;this.xy+=this.xv*dt}
+  if(this.ac){const c=this.ac;c.hi=Math.max(c.hi,this.xy);c.lo=Math.min(c.lo,this.xy);c.s+=this.xy;c.ts+=x;c.n++}
+  return this.xy}
+ flush(){this.flushTo=this.t+.9}
+ /* what the monitor would display, averaged over recent beats: shown sys, dia, mean and the true mean */
+ abRead(){const a=this.am;if(!a.length)return null;const m=i=>a.reduce((q,r)=>q+r[i],0)/a.length;return{sys:m(0),dia:m(1),map:m(2),tmap:m(3)}}
  shock(t,blankDur){this.shockT=t;this.vb=[];this.blank=t+blankDur;this.beats=this.beats.filter(b=>b.tQ<t);this.g={next:this.blank}}
  hr(t){const v=this.vb.filter(x=>x>t-10);if(!v.length||t-v[v.length-1]>Math.max(4,v.length>1?2.2*(v[v.length-1]-v[v.length-2]):4))return 0;if(v.length<2)return null;return Math.round(60*(v.length-1)/(v[v.length-1]-v[0]))}
 }
@@ -891,7 +971,7 @@ const Mon={
   this.v={hr:this.P.hr,ar:this.P.ar,spo2:this.P.spo2,sys:this.P.sys,dia:this.P.dia,etco2:this.P.etco2,rr:this.P.rr};this.tr=null;this.eng.v=this.v;
   this.dev={leads:false,pads:false,spo2:false,cuff:false,co2:false,lead:'II',size:1,unit:'mmHg'};
   this.df={J:150,st:'idle',sync:false,chargeEnd:0,chargedAt:0};this.pc={on:false,mode:'demand',rate:70,ma:0};
-  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;
+  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};this.flN=null;this.abN=null;this.big=false;$('bBig').textContent='Large ABP';$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;
   const now=performance.now()/1000;this.eng.reset(now);this.eng.setParams(this.P);
   this.sw=new Sweep($('mCv'),[
    {w:1.7,color:'#38f07a',on:false,map:(v,r)=>r.y0+r.h*.56-v*r.h*.3*this.dev.size},
@@ -909,13 +989,16 @@ const Mon={
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>this.wl=w).catch(()=>{})}catch(e){}
  },
  stop(){cancelAnimationFrame(this.raf);clearInterval(this.tick);clearInterval(this.alarmLoop);clearInterval(this.readyT);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect();try{this.wl&&this.wl.release()}catch(e){}},
- abpScale(){return this.v.sys>150?220:160},
+ abpScale(){const v=this.v,s=v.sys+(this.P.aline==='under'?.6*(v.sys-v.dia):this.P.aline==='low'?15:0);return s>215?300:s>157?220:160},
+ setBig(b){this.big=!!b;const w=b?[1,.6,2.6,.6]:[1.7,1,1.05,.9];this.sw.rows.forEach((r,i)=>r.w=w[i]);this.sw.sweep=b?8:6;this.sw.resize();$('bBig').textContent=b?'Normal view':'Large ABP'},
+ flush(){if(!this.P.art){toast('No arterial line connected');return}this.eng.flush();this.addLog('Arterial line fast flush')},
  layoutLabels(){const w=$('mWaves');w.querySelectorAll('.rlbl,.roff').forEach(n=>n.remove());
   const names=[()=>this.ecgSource()?(this.ecgSource()==='PADS'?'Pads':'Lead '+this.ecgSource())+'  ×'+this.dev.size+(this.df.sync?'   SYNC':'')+(this.pc.on?'   PACING':''):'ECG',()=>'Pleth',()=>'ABP  0–'+this.abpScale(),()=>'CO₂'];
   const cols=['#38f07a','#33d6ff','#ff4d5e','#ffd43b'];
   this.lbls=[];this.offs=[];
   this.sw.rows.forEach((r,i)=>{const l=document.createElement('div');l.className='rlbl';l.style.top=(r.y0+4)+'px';l.style.color=cols[i];l.textContent=names[i]();w.appendChild(l);this.lbls.push([l,names[i]]);
    const o=document.createElement('div');o.className='roff';o.style.top=r.y0+'px';o.style.height=r.h+'px';o.style.color=cols[i];w.appendChild(o);this.offs.push(o)});
+  if(this.big&&this.P.art){const r=this.sw.rows[2],sc=this.abpScale();for(let p=50;p<sc;p+=50){const l=document.createElement('div');l.className='rlbl grd';l.style.top=(r.map(p,r)-9)+'px';l.style.color='#ff4d5e';l.textContent=p;w.appendChild(l)}}
   this.updOff()},
  ecgSource(){const d=this.dev;if(d.lead==='PADS')return d.pads?'PADS':(d.leads?'II':null);return d.leads?d.lead:(d.pads?'PADS':null)},
  updOff(){if(!this.offs)return;const d=this.dev,P=this.P;
@@ -932,6 +1015,7 @@ const Mon={
   while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl,o.abp,o.co2],mk:o.mark&&this.df.sync});
    if(o.mark)this.onR(e.t)}
   if(S.length){this.sw.draw(S);const l=S[S.length-1];this.lastAbp=this.lastAbp||[];for(const s of S)this.lastAbp.push(s.v[2]);if(this.lastAbp.length>1000)this.lastAbp.splice(0,this.lastAbp.length-1000)}
+  const sc=this.abpScale();if(sc!==this.scShown){this.scShown=sc;this.layoutLabels()}
   // defib charge
   const df=this.df;if(df.st==='charging'&&now>=df.chargeEnd){df.st='charged';df.chargedAt=now;this.addLog('Charged '+df.J+' J');this.renderDef();this.push();
    clearInterval(this.readyT);this.readyT=setInterval(()=>{if(this.df.st==='charged'||this.df.st==='syncwait')Snd.tone(1050,.12,.09,'square')},450)}
@@ -948,12 +1032,14 @@ const Mon={
   if(rchg){this.v.hr=+this.P.hr}
   this.eng.setParams(Object.assign({},this.P,{hr:this.v.hr,ar:this.v.ar}));
   if(rchg||why)this.addLog((why||'Rhythm')+': '+RHYTHMS[this.P.rhythm]+(this.P.pulse||NOBEAT.has(this.P.rhythm)?'':' (no pulse)'));
+  if(this.P.abig!==old.abig||(this.big&&this.P.art!==old.art))this.setBig(this.P.abig!==old.abig?this.P.abig:this.big);
   this.updOff();this.renderPace()},
  onPeers(){const ps=this.link.peers();const ctls=ps.filter(p=>p.role==='ctl'&&p.rev);
   $('mLink').innerHTML=linkHtml(this.link)+(ctls.length?' · instructor connected':' · waiting for instructor');
   if(!ctls.length)return;const c=ctls.sort((a,b)=>b.rev-a.rev)[0];
   const a=c.art&&typeof c.art==='object'?c.art:null;
   if(a&&a.n&&a.n!==this.artN){this.artN=a.n;this.showArt(String(a.id),a.note)}else if(!a&&this.artN){this.artN=null;this.hideArt(true)}
+  const fl=+c.flush||0;if(this.flN!=null&&fl&&fl!==this.flN)this.flush();this.flN=fl;
   if(c.cfgRev&&c.cfgRev!==this.cfgRev){this.cfg=Object.assign({},DEFAULT_CFG,c.cfg);if(this.cfgRev)this.shockCount=0;this.cfgRev=c.cfgRev;this.syncPace()}
   if(c.rev>this.floor&&c.rev!==this.rev&&c.s){this.rev=c.rev;this.applyState(c.s,c.s.trend)}},
  showArt(id,note){let it=id==='note'?{kind:'note',show:String((note&&note.t)||'Note').slice(0,60),text:String((note&&note.x)||'').slice(0,700)}:ARTID[id];
@@ -1036,14 +1122,20 @@ const Mon={
   const strong=pulse&&e.lastMech.mech>=.5;
   $('nSp').textContent=d.spo2&&strong&&!P.cpr?Math.round(v.spo2):'--';
   $('nSpS').textContent=!d.spo2?'probe off':(P.cpr?'motion artefact':(strong?(P.perf==='low'?'weak signal':''):(pulse?'weak pulse, searching':'no pulse detected')));
-  if(P.art){let s,di;if(pulse&&!P.cpr&&!(e.lastMech.kind==='paced'&&e.lastMech.mech<.95)){s=Math.round(v.sys);di=Math.round(v.dia)}else{const a=this.lastAbp||[];const w=a.slice(-750);s=Math.round(Math.max(...w,0));di=Math.round(Math.min(...w,s))}
-   $('nAb').textContent=s+'/'+di;$('nAbM').textContent='('+Math.round(di+(s-di)/3)+')'}else{$('nAb').textContent='--/--';$('nAbM').textContent='(--)'}
+  let abs=null;
+  if(P.art){let s,di,m;const steady=pulse&&!P.cpr&&!(e.lastMech.kind==='paced'&&e.lastMech.mech<.95),R=e.abRead();
+   if(steady&&(e.t<e.flushTo+2||(!R&&this.abN))){const o=this.abN;s=o?o[0]:'--';di=o?o[1]:'--';m=o?o[2]:'--'}
+   else if(steady){const plain=!R||(P.rhythm!=='af'&&(P.aline||'ok')==='ok'&&!['ppv','paradox','alternans'].includes(P.apat)&&Math.abs(R.sys-v.sys)<8&&Math.abs(R.dia-v.dia)<8);
+    s=Math.round(plain?v.sys:R.sys);di=Math.round(plain?v.dia:R.dia);m=Math.round(R?R.map:di+(s-di)/3);this.abN=[s,di,m]}
+   else{const a=this.lastAbp||[];const w=a.slice(-750);s=Math.round(Math.max(...w,0));di=Math.round(Math.min(...w,s));m=Math.round(di+(s-di)/3)}
+   abs=steady&&s!=='--'?s:null;$('nAb').textContent=s+'/'+di;$('nAbM').textContent='('+m+')'}else{$('nAb').textContent='--/--';$('nAbM').textContent='(--)'}
+  this.absShown=abs;
   const kpa=d.unit==='kPa',co=d.co2&&v.rr>0?(kpa?(v.etco2*.1333).toFixed(1):Math.round(v.etco2)):'--';$('nCo').textContent=co;$('nRr').textContent=d.co2?Math.round(v.rr):'--';
   // NIBP
   if(this.nibp&&this.nibp.busy){const x=now-this.nibp.t0;
    if(!d.cuff){this.nibp={busy:false};Snd.nibpStop();$('nNi').textContent='--/--';$('nNiM').textContent='cuff removed'}
    else if(x<14){const pk=Math.max(v.sys,80)+30;const pr=x<5?pk*x/5:pk*(1-(x-5)/9);$('nNi').textContent=Math.round(pr);$('nNiM').textContent=x<5?'inflating':'measuring'}
-   else{this.nibp.busy=false;if(pulse&&!P.cpr){const s=Math.round(v.sys+(Math.random()-.5)*4),di=Math.round(v.dia+(Math.random()-.5)*4);$('nNi').textContent=s+'/'+di;$('nNiM').textContent='('+Math.round(di+(s-di)/3)+')';this.addLog('NIBP '+s+'/'+di)}
+   else{this.nibp.busy=false;if(pulse&&!P.cpr){const s=Math.round(v.sys+(Math.random()-.5)*4),di=Math.round(v.dia+(Math.random()-.5)*4);$('nNi').textContent=s+'/'+di;const tR=P.art&&e.abRead();$('nNiM').textContent='('+Math.round(tR?tR.tmap:di+(s-di)/3)+')';this.addLog('NIBP '+s+'/'+di)}
     else{$('nNi').textContent='---';$('nNiM').textContent='no reading';this.addLog('NIBP failed: no pulse detected')}this.nibpAt=new Date().toTimeString().slice(0,5);Snd.tone(1000,.09,.08,'sine');Snd.tone(1000,.09,.08,'sine',.18);if(this.nibpAuto)this.nibpNext=now+this.nibpAuto*60}}
   if(this.nibpAuto&&this.nibpNext&&now>=this.nibpNext&&!(this.nibp&&this.nibp.busy)){if(d.cuff)this.startNibp(true);else this.nibpNext=now+10}
   $('nNiT').textContent=(this.nibpAuto?'auto '+this.nibpAuto+'m'+(this.nibpNext&&!(this.nibp&&this.nibp.busy)?' · '+mmss(this.nibpNext-now):'')+' ':'')+(this.nibpAt||'');
@@ -1060,10 +1152,10 @@ const Mon={
   if(h>0&&h<40)return['hi','EXTREME BRADY '+h];
   if(h>150)return['hi','EXTREME TACHY '+h];
   if(d.spo2&&!pulse&&!P.cpr)return['med','SpO₂ NO PULSE'];
-  if(P.art&&!pulse&&!P.cpr)return['med','ABP NO PULSATILE PRESSURE'];
+  if(P.art&&!P.cpr&&(!pulse||P.aline==='blocked'))return['med','ABP NO PULSATILE PRESSURE'];
   if(h&&h<50)return['med','HR LOW '+h];if(h>120)return['med','HR HIGH '+h];
   if(d.spo2&&pulse&&this.v.spo2<90)return['med','SpO₂ LOW '+Math.round(this.v.spo2)];
-  if(P.art&&pulse&&this.v.sys<90)return['med','ABP SYS LOW '+Math.round(this.v.sys)];
+  if(P.art&&pulse&&this.absShown!=null&&this.absShown<90)return['med','ABP SYS LOW '+this.absShown];
   return null},
  alarmSound(){const now=performance.now()/1000;if(!this.alarm||this.mute>now||this.alarm[0]==='lo')return;
   if(this.alarm[0]==='hi'){[0,.18,.36,.8,.98].forEach(t=>Snd.tone(880,.13,.1,'square',t))}else{Snd.tone(620,.18,.08,'square');Snd.tone(620,.18,.08,'square',.3)}},
@@ -1093,7 +1185,7 @@ tap('cCuff',()=>Mon.toggleDev('cuff','BP cuff'));tap('cCo2',()=>Mon.toggleDev('c
 tap('bLead',()=>{const o=['I','II','III','PADS'];Mon.dev.lead=o[(o.indexOf(Mon.dev.lead)+1)%4];Mon.renderAll();Mon.push()});
 tap('bSize',()=>{const o=[.5,1,2,4];Mon.dev.size=o[(o.indexOf(Mon.dev.size)+1)%4];Mon.renderAll();Mon.sw.prev=null});
 tap('nUnit',()=>{Mon.dev.unit=Mon.dev.unit==='mmHg'?'kPa':'mmHg';Mon.renderAll()});
-tap('bNibp',()=>Mon.startNibp());tap('bNibpAuto',()=>{Snd.init();Mon.setNibpAuto()});
+tap('bFlush',()=>Mon.flush());tap('bBig',()=>Mon.setBig(!Mon.big));tap('bNibp',()=>Mon.startNibp());tap('bNibpAuto',()=>{Snd.init();Mon.setNibpAuto()});
 tap('bMute',()=>{const n=performance.now()/1000;Mon.mute=Mon.mute>n?0:n+120;Mon.slow()});
 tap('bSound',()=>{Snd.on=!Snd.on;Snd.init();Mon.renderAll()});
 tap('bLog',()=>{$('logSheet').classList.remove('hidden');Mon.renderLog()});tap('logClose',()=>$('logSheet').classList.add('hidden'));
@@ -1118,11 +1210,11 @@ const Ctl={
  start(code){this.code=code;store.set('ctl',{code});this.sentAt={};
   this.S=Object.assign({},DEFAULT_S,store.get('stage',{}));this.L=Object.assign({},this.S);this.rev=0;this.cfg=Object.assign({},DEFAULT_CFG,store.get('cfg',{}));this.cfgRev=Date.now();
   this.auto=false;this.seenShock=new Set();this.log=store.get('log.'+code,[]);this.seen=new Set(this.log.map(e=>e.i));
-  $('cCode').textContent=code;this.art=null;this.prevId=null;this.libCat='all';this.caseId=store.get('caseId','c_inf');this.build();this.buildArt();this.renderCases();
+  $('cCode').textContent=code;this.art=null;this.prevId=null;this.libCat='all';this.caseId=store.get('caseId','c_inf');this.tab('mon');this.build();this.buildArt();this.renderCases();
   this.link=new Link(code,()=>this.onPeers());
   this.send(true);
   this.eng=new Engine();this.eng.reset(performance.now()/1000);this.eng.setParams(this.S);
-  this.sw=new Sweep($('pvCv'),[{w:1.6,color:'#38f07a',on:true,map:(v,r)=>r.y0+r.h*.58-v*r.h*.32},{w:1,color:'#33d6ff',on:true,map:(v,r)=>r.y0+r.h*.88-v*r.h*.6}],5);
+  this.sw=new Sweep($('pvCv'),[{w:1.6,color:'#38f07a',on:true,map:(v,r)=>r.y0+r.h*.58-v*r.h*.32},{w:1,color:'#33d6ff',on:true,map:(v,r)=>r.y0+r.h*.88-v*r.h*.6},{w:1.2,color:'#ff4d5e',on:true,map:(v,r)=>r.y0+r.h-4-(v/220)*(r.h-8)}],5);
   this.raf=requestAnimationFrame(()=>this.frame());this.renderLog();this.onPeers()},
  stop(){cancelAnimationFrame(this.raf);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect()},
  allCases(){return CASES.concat(store.get('cases',[]))},
@@ -1206,10 +1298,10 @@ const Ctl={
   if(id!=='note'&&ARTID[id].mine){this.sendItem(id,true);if(!this.link.canShare)setTimeout(()=>toast('Your own artefacts reach other devices only when the session runs from the public site link'),2300)}
   const t=id==='note'?note.t:ARTID[id].title;$('artNow').textContent='On the monitor: '+t;this.addLog('Showed on monitor: '+t);this.renderLib()},
  hideArtOnMon(){if(!this.art)return;this.art=null;this.send(true);$('artNow').textContent='';this.addLog('Removed result from the monitor');this.renderLib()},
- tab(t){$('ctMon').classList.toggle('on',t==='mon');$('ctArt').classList.toggle('on',t==='art');$('cMonTab').classList.toggle('hidden',t!=='mon');$('cArtTab').classList.toggle('hidden',t!=='art');if(t==='art'){this.renderLib();this.renderCat()}},
+ tab(t){$('ctMon').classList.toggle('on',t==='mon');$('ctArt').classList.toggle('on',t==='art');$('ctAbp').classList.toggle('on',t==='abp');$('cAbpTab').classList.toggle('hidden',t!=='abp');$('cMonTab').classList.toggle('hidden',t!=='mon');$('cArtTab').classList.toggle('hidden',t!=='art');if(t==='art'){this.renderLib();this.renderCat()}},
 
  frame(){this.raf=requestAnimationFrame(()=>this.frame());const now=performance.now()/1000,e=this.eng;if(now-e.t>2){e.reset(now);this.sw.prev=null}
-  e.v=null;const S=[];while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl]})}this.sw.draw(S)},
+  e.v=null;const S=[];while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl,o.abp]})}this.sw.draw(S)},
  build(){
   const pg=$('presetGrid');pg.innerHTML='';
   for(const k in PRESETS){const b=document.createElement('button');b.textContent=PRESETS[k][0];b.dataset.k=k;if(PRESETS[k][1].pulse===false)b.classList.add('dead');
@@ -1232,7 +1324,12 @@ const Ctl={
   st.onchange=e=>{this.cfg.shTo=e.target.value;cf()};$('shN').onchange=e=>{this.cfg.shN=+e.target.value;cf()};
   $('shJ').oninput=e=>{this.cfg.shJ=+e.target.value;cf()};$('thr').oninput=e=>{this.cfg.thr=+e.target.value;if(this.cfg.mthr<this.cfg.thr)this.cfg.mthr=this.cfg.thr;cf()};$('mthr').oninput=e=>{this.cfg.mthr=Math.max(+e.target.value,this.cfg.thr);cf()};
   $('vfUnsync').onclick=()=>{this.cfg.vfUnsync=!this.cfg.vfUnsync;cf()};$('mech').onclick=()=>{this.cfg.mech=!this.cfg.mech;cf()};
+  const mkT=(id,o,f)=>{$(id).innerHTML='';for(const k in o){const b=el('button',null,o[k].n);b.dataset.k=k;b.onclick=()=>f(k);$(id).appendChild(b)}};
+  mkT('apatT',APAT,k=>{this.S=Object.assign({},this.S,{rhythm:'sinus',pvc:0,pulse:true,cpr:false,art:true,apat:k},APAT[k].set);this.markPreset(null);this.pushArt('Arterial waveform: '+APAT[k].n)});
+  mkT('alineT',ALINE,k=>{this.S.aline=k;this.S.art=true;this.pushArt('Arterial line: '+ALINE[k].n)});
   this.renderForm();this.renderCfg()},
+ pushArt(m){this.changed();this.addLog(m);this.send()},
+ flush(){this.flushN=Date.now();this.eng.flush();this.addLog('Fast flush');this.send(true)},
  slider([k,lab,min,max,step,u]){const d=document.createElement('div');d.className='fld';d.id='row_'+k;
   d.innerHTML='<span></span><input type="range"><span class="o"></span>';d.firstChild.textContent=lab;const i=d.querySelector('input');i.min=min;i.max=max;i.step=step;i.id='f_'+k;i.setAttribute('aria-label',lab);
   i.oninput=()=>{this.S[k]=+i.value;this.changed(true)};d.dataset.u=u;return d},
@@ -1247,6 +1344,9 @@ const Ctl={
   $('fRatioRow').classList.toggle('dim',!['flutter','mob1','mob2'].includes(r));
   if(r==='flutter')$('row_hr').querySelector('.o').textContent='≈'+Math.round(S.ar/(+S.ratio||3))+' bpm';
   document.querySelectorAll('[id^=t_]').forEach(b=>{const k=b.dataset.k;let on=S[k]===true||S[k]==='low'||S[k]==='poor';b.classList.toggle('on',on);b.classList.toggle('red',k==='pulse'&&!on);b.textContent=k==='pulse'?(on?'Pulse present':'No pulse'):b.dataset.lab});
+  document.querySelectorAll('#apatT button').forEach(b=>b.classList.toggle('on',b.dataset.k===(S.apat||'normal')));document.querySelectorAll('#alineT button').forEach(b=>b.classList.toggle('on',b.dataset.k===(S.aline||'ok')));
+  $('cBig').classList.toggle('on',!!S.abig);$('cBig').textContent=S.abig?'Back to normal view':'Large ABP view';
+  const nt=$('aNote');nt.innerHTML='';[APAT[S.apat]||APAT.normal].concat(S.aline&&S.aline!=='ok'&&ALINE[S.aline]?[ALINE[S.aline]]:[]).forEach(x=>{const p=el('p');p.appendChild(el('b',null,x.n+'. '));p.append(x.see+' '+x.why);nt.appendChild(p)});
   const dirty=JSON.stringify(this.S)!==JSON.stringify(this.L);$('sendBtn').classList.toggle('dirty',dirty&&!this.auto);$('sendBtn').textContent=dirty?'Update monitor':'Monitor up to date';
   $('autoSend').textContent=this.auto?'Auto-send on':'Auto-send off';$('autoSend').style.background=this.auto?'#1e5d92':'#1a2430'},
  renderCfg(){const c=this.cfg;$('shTo').value=c.shTo;$('shN').value=String(c.shN);$('shJ').value=c.shJ;$('shJo').textContent=c.shJ?'≥ '+c.shJ+' J':'any';
@@ -1254,7 +1354,7 @@ const Ctl={
  send(cfgOnly){if(!cfgOnly){const prev=this.L;this.L=Object.assign({},this.S);this.rev=Date.now();
    this.addLog('Sent: '+RHYTHMS[this.L.rhythm]+(NOBEAT.has(this.L.rhythm)?'':' '+this.L.hr+' bpm')+(hasPulse(this.L)?', BP '+this.L.sys+'/'+this.L.dia+', SpO₂ '+this.L.spo2:', no pulse')+(this.L.cpr?', CPR':'')+(+$('trend').value&&prev.rhythm===this.L.rhythm?' (trend '+$('trend').value+' s)':''))}
   if(!this.rev)this.rev=Date.now();
-  this.link.set({uid,role:'ctl',rev:this.rev,s:Object.assign({},this.L,{trend:cfgOnly?0:(+$('trend').value||0)}),cfg:this.cfg,cfgRev:this.cfgRev,art:this.art||null});this.renderForm()},
+  this.link.set({uid,role:'ctl',rev:this.rev,s:Object.assign({},this.L,{trend:cfgOnly?0:(+$('trend').value||0)}),cfg:this.cfg,cfgRev:this.cfgRev,art:this.art||null,flush:this.flushN||0});this.renderForm()},
  onPeers(){const ps=this.link.peers(),mons=ps.filter(p=>p.role==='mon');
   $('cLink').innerHTML=linkHtml(this.link);$('cMons').textContent=mons.length?mons.length+' monitor'+(mons.length>1?'s':'')+' joined':'No monitor joined yet';
   const host=$('monStat');host.innerHTML='';
@@ -1282,8 +1382,8 @@ const Ctl={
  saveLog(){if(this.log.length>500)this.log=this.log.slice(-500);store.set('log.'+this.code,this.log)},
  renderLog(){const h=$('clog');h.innerHTML='';[...this.log].reverse().forEach(e=>{const r=document.createElement('div');const b=document.createElement('b');b.textContent=e.t;const s=document.createElement('span');s.textContent=e.m;r.append(b,s);h.appendChild(r)})}
 };
-tap('sendBtn',()=>Ctl.send());
-tap('ctMon',()=>Ctl.tab('mon'));tap('ctArt',()=>Ctl.tab('art'));
+tap('sendBtn',()=>Ctl.send());tap('cFlush',()=>Ctl.flush());tap('cBig',()=>{Ctl.S.abig=!Ctl.S.abig;Ctl.pushArt(Ctl.S.abig?'Large ABP view on':'Large ABP view off')});
+tap('ctMon',()=>Ctl.tab('mon'));tap('ctArt',()=>Ctl.tab('art'));tap('ctAbp',()=>Ctl.tab('abp'));
 $('caseSel').onchange=e=>{Ctl.caseId=e.target.value;store.set('caseId',Ctl.caseId);Ctl.renderCases()};
 tap('caseStart',()=>Ctl.startCase());tap('imp',()=>Ctl.nudge(1));tap('det',()=>Ctl.nudge(-1));
 tap('caseSave',()=>Ctl.saveCase());tap('caseStage',()=>Ctl.addStage());tap('caseDel',()=>Ctl.delCase());tap('caseExport',()=>Ctl.exportCases());tap('caseImport',()=>Ctl.importCases());
@@ -1312,7 +1412,7 @@ tap('hJoin',()=>{const c=clean($('codeIn').value);if(c.length<4){toast('Enter th
 tap('hSolo',()=>{show('mon');Mon.start('SOLO',true);Mon.dev.leads=true;Mon.dev.pads=true;Mon.dev.spo2=true;Mon.dev.co2=true;Mon.dev.cuff=true;Mon.renderAll();toast('Solo mode: everything attached, normal sinus rhythm')});
 $('codeIn').value=(store.get('mon',{}).code)||'';{const h=clean(location.hash.slice(1)||QS.get('code')||'');if(h.length>=4)$('codeIn').value=h}$('ctlCodeIn').value=(store.get('ctl',{}).code)||'';
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('hJoin').click()});
-window.__sim={Mon,Ctl,ART,gen12,draw12};
+window.__sim={Engine,APAT,ALINE,Mon,Ctl,ART,gen12,draw12};
 }
 </script>
 </body>
