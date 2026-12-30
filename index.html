@@ -119,6 +119,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:#0b1016;bor
 .cbar .code{font:700 30px/1 "Barlow Condensed",system-ui;letter-spacing:6px;background:#16202b;padding:6px 14px;border-radius:10px}
 .cbar .lbl{color:var(--mute);font-size:13px;line-height:1.2}
 .codebox{display:flex;align-items:center;gap:8px}.codebox button{font-weight:700;background:#e8eef5;color:#0a0e13;display:flex;align-items:center;gap:7px}
+@media(max-width:700px){.mbar{flex-wrap:wrap}.mbar>*{flex:none}.mbar>.sp{flex:1}}
+.mbar #mQr{background:#e8eef5;color:#0a0e13;font-weight:700;display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}.mbar #mQr svg{width:16px;height:16px}
 .dlg{position:fixed;inset:0;z-index:46;background:rgba(3,5,8,.88);display:flex;overflow:auto;padding:14px}
 .dlg>div{margin:auto;width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .dlg h2{margin:0;font-size:22px}.dlg p{margin:0;color:var(--mute);font-size:15px}.dlg .row{justify-content:center}
@@ -224,7 +226,7 @@ input{-webkit-user-select:text;user-select:text}
       <p>Start a session on your phone or laptop. Set the rhythm, vitals and how the patient responds to shocks and pacing.</p>
       <button class="big" id="hStart">Start new session</button>
       <div class="row"><input id="ctlCodeIn" placeholder="Code" maxlength="6" aria-label="Existing session code" style="width:120px;text-transform:uppercase;letter-spacing:3px"><button id="hRejoin">Rejoin as instructor</button></div>
-      <p>Joining a colleague's session? Scan the QR code on their controller with your phone or tablet camera.</p>
+      <p>Joining a running session? Scan the QR code on the monitor or on another controller with your phone or tablet camera.</p>
     </div>
     <div class="card">
       <h2>Patient monitor</h2>
@@ -239,7 +241,7 @@ input{-webkit-user-select:text;user-select:text}
 <!-- ================= MONITOR ================= -->
 <section id="mon" class="view">
   <div class="mbar">
-    <span class="pill" id="mCode">----</span><span id="mLink" class="lbl"><i class="dot"></i>Local</span>
+    <span class="pill" id="mCode">----</span><button id="mQr"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h8v8H1zm2 2v4h4V3zM11 1h8v8h-8zm2 2v4h4V3zM1 11h8v8H1zm2 2v4h4v-4zM11 11h3v3h-3zM16 11h3v3h-3zM13.500 14h3v3h-3zM11 16h3v3h-3zM16 16h3v3h-3z"/></svg>Join with QR</button><span id="mLink" class="lbl"><i class="dot"></i>Local</span>
     <span id="mAlarm"></span>
     <span class="sp"></span>
     <button id="mTimer" class="num">Code 00:00</button>
@@ -399,7 +401,7 @@ input{-webkit-user-select:text;user-select:text}
   <p>Scan with a phone or tablet camera. It opens ShockER and joins this session.</p>
   <div id="qrImg"></div>
   <div class="code" id="qrCode"></div>
-  <p>Anyone who scans this can control the patient, so keep it away from learners.</p>
+  <p id="qrNote"></p>
   <div class="row"><button id="qrCopy">Copy join link</button><button id="qrClose" class="send">Done</button></div>
 </div></div>
 <div class="dlg hidden" id="joinSheet" role="dialog" aria-modal="true" aria-labelledby="joinH"><div>
@@ -1023,7 +1025,7 @@ const Mon={
    {w:1.05,color:'#ff4d5e',on:false,map:(v,r)=>r.y0+r.h-4-(v/this.abpScale())*(r.h-10)},
    {w:.9,color:'#ffd43b',on:false,map:(v,r)=>r.y0+r.h-4-(v/50)*(r.h-10)}],6);
   this.sw.onLayout=()=>this.layoutLabels();this.layoutLabels();
-  $('mCode').textContent=solo?'SOLO':code;
+  $('mCode').textContent=solo?'SOLO':code;this.ctlSeen=new Set();if(!(window.claude&&window.claude.use))$('mQr').classList.toggle('hidden',!!solo);
   this.link=solo?null:new Link(code,()=>this.onPeers());if(this.link)this.link.onBlob=b=>this.onBlob(b);
   this.addLog('Monitor started'+(solo?' (no controller)':' in session '+code));
   this.renderAll();this.push();
@@ -1032,7 +1034,7 @@ const Mon={
   this.alarmLoop=setInterval(()=>this.alarmSound(),2600);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>this.wl=w).catch(()=>{})}catch(e){}
  },
- stop(){cancelAnimationFrame(this.raf);clearInterval(this.tick);clearInterval(this.alarmLoop);clearInterval(this.readyT);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect();try{this.wl&&this.wl.release()}catch(e){}},
+ stop(){$('qrSheet').classList.add('hidden');cancelAnimationFrame(this.raf);clearInterval(this.tick);clearInterval(this.alarmLoop);clearInterval(this.readyT);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect();try{this.wl&&this.wl.release()}catch(e){}},
  abpScale(){const v=this.v,s=v.sys+(this.P.aline==='under'?.6*(v.sys-v.dia):this.P.aline==='low'?15:0);return s>215?300:s>157?220:160},
  setBig(b){this.big=!!b;const w=b?[1,.6,2.6,.6]:[1.7,1,1.05,.9];this.sw.rows.forEach((r,i)=>r.w=w[i]);this.sw.sweep=b?8:6;this.sw.resize();$('bBig').textContent=b?'Normal view':'Large ABP'},
  flush(){if(!this.P.art){toast('No arterial line connected');return}this.eng.flush();this.addLog('Arterial line fast flush')},
@@ -1080,6 +1082,8 @@ const Mon={
   this.updOff();this.renderPace()},
  onPeers(){const ps=this.link.peers();const ctls=ps.filter(p=>p.role==='ctl'&&p.rev);
   $('mLink').innerHTML=linkHtml(this.link)+(ctls.length?' · instructor connected':' · waiting for instructor');
+  let fresh=false;for(const p of ctls)if(!this.ctlSeen.has(p.uid)){this.ctlSeen.add(p.uid);fresh=true}
+  if(fresh&&!$('qrSheet').classList.contains('hidden')){$('qrSheet').classList.add('hidden');toast('Instructor joined')}
   if(!ctls.length)return;const c=ctls.sort((a,b)=>stampOf(b)-stampOf(a))[0],u=stampOf(c);
   if(c.u&&u<this.cu)return; // a device that slept through later changes: it catches up from our copy
   const a=c.art&&typeof c.art==='object'?c.art:null;
@@ -1267,7 +1271,7 @@ const Ctl={
  // ---- joining a running session: take over its current state, never push our own over it
  joinWait(){$('joinCode').textContent=this.code;$('joinMsg').textContent='Connecting to the other devices…';$('joinAnyway').classList.add('hidden');$('joinSheet').classList.remove('hidden');clearTimeout(this.jT);
   this.jT=setTimeout(()=>{$('joinMsg').textContent='Still looking. Check that the other instructor\'s device is awake, online and in this session. If you are the only instructor, you can start the session from here.';$('joinAnyway').classList.remove('hidden')},9000)},
- joinDone(){clearTimeout(this.jT);this.joining=false;$('joinSheet').classList.add('hidden')},
+ joinDone(){clearTimeout(this.jT);clearTimeout(this.jS);this.jS=0;this.joining=false;$('joinSheet').classList.add('hidden')},
  adopt(c){const was=this.joining,oldRev=this.rev,L=like(DEFAULT_S,c.s);if(!RHYTHMS[L.rhythm])L.rhythm='sinus';
   const S=Object.assign({},L);if(!was)for(const k in DEFAULT_S)if(this.S[k]!==this.L[k])S[k]=this.S[k]; // keep edits not sent yet
   this.L=L;this.S=S;this.u=stampOf(c);this.rev=+c.rev||this.u;this.tr=+(c.s&&c.s.trend)||0;
@@ -1281,7 +1285,6 @@ const Ctl={
   const it=this.art&&ARTID[this.art.id];$('artNow').textContent=this.art?'On the monitor: '+(this.art.id==='note'?((this.art.note&&this.art.note.t)||'Note'):it?it.title:'another instructor\'s artefact'):'';
   this.renderCfg();this.renderLib();if(this.eng)this.eng.setParams(this.S);this.pub();this.renderForm()},
  pub(){this.link.set({uid,role:'ctl',u:this.u,rev:this.rev,s:Object.assign({},this.L,{trend:this.tr}),cfg:this.cfg,cfgRev:this.cfgRev,art:this.art||null,flush:this.flushN||0,hs:this.hs,cid:this.liveCase})},
- showQr(){$('qrImg').innerHTML=qrSvg(joinUrl(this.code));$('qrCode').textContent=this.code;$('qrSheet').classList.remove('hidden');$('qrClose').focus()},
  allCases(){return CASES.concat(store.get('cases',[]))},
  curCase(){return this.allCases().find(c=>c.id===this.caseId)||null},
  renderCases(){const sel=$('caseSel');sel.innerHTML='';const g1=el('optgroup');g1.label='Built-in cases';const g2=el('optgroup');g2.label='My cases';
@@ -1424,6 +1427,7 @@ const Ctl={
  onPeers(){const ps=this.link.peers(),mons=ps.filter(p=>p.role==='mon'),ctls=ps.filter(p=>p.role==='ctl');
   const src=ctls.filter(p=>p.rev).concat(mons.map(m=>m.cs).filter(Boolean)).filter(p=>p.s&&stampOf(p)).sort((a,b)=>stampOf(b)-stampOf(a))[0];
   if(src&&stampOf(src)>this.u)this.adopt(src);
+  if(this.joining&&!src&&mons.length&&!ctls.length){if(!this.jS)this.jS=setTimeout(()=>{this.jS=0;if(this.joining&&!this.link.peers().some(p=>p.role==='ctl'||p.cs)){this.joinDone();this.send(true);this.addLog('Started session '+this.code+' for the waiting monitor');toast('You are running session '+this.code)}},3500)}
   const lead=!this.joining&&!ctls.some(p=>p.rev&&p.u&&p.uid<uid); // with several instructors, one device handles shock conversions
   $('cLink').innerHTML=linkHtml(this.link);$('cMons').textContent=mons.length?mons.length+' monitor'+(mons.length>1?'s':'')+' joined':'No monitor joined yet';if(ctls.length)$('cMons').textContent+=' · '+(ctls.length+1)+' instructors';
   const host=$('monStat');host.innerHTML='';
@@ -1470,11 +1474,13 @@ tap('autoSend',()=>{Ctl.auto=!Ctl.auto;if(Ctl.auto)Ctl.send();Ctl.renderForm()})
 tap('clogCopy',()=>{const txt=Ctl.log.map(e=>e.t+'  '+e.m).join('\n');navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast('Log copied')).catch(()=>toast('Copy not allowed here'))});
 tap('clogClear',()=>{Ctl.log=[];Ctl.saveLog();Ctl.renderLog()});
 tap('cExit',()=>leaveCtl());
-tap('cQr',()=>Ctl.showQr());const closeQr=()=>$('qrSheet').classList.add('hidden');tap('qrClose',closeQr);
+let qrFor='';const showQr=(code,note)=>{qrFor=code;$('qrImg').innerHTML=qrSvg(joinUrl(code));$('qrCode').textContent=code;$('qrNote').textContent=note;$('qrSheet').classList.remove('hidden');$('qrClose').focus()};
+tap('cQr',()=>showQr(Ctl.code,'Anyone who scans this can control the patient, so keep it away from learners.'));
+tap('mQr',()=>showQr(Mon.code,'For instructors only: anyone who scans this can control the patient. It closes when an instructor joins.'));const closeQr=()=>$('qrSheet').classList.add('hidden');tap('qrClose',closeQr);
 $('qrSheet').addEventListener('click',e=>{if(e.target===$('qrSheet'))closeQr()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQr()});
-tap('qrCopy',()=>{const u=joinUrl(Ctl.code);try{navigator.clipboard.writeText(u).then(()=>toast('Join link copied')).catch(()=>toast('Copy not allowed here'))}catch(e){toast('Copy not allowed here')}});
+tap('qrCopy',()=>{const u=joinUrl(qrFor);try{navigator.clipboard.writeText(u).then(()=>toast('Join link copied')).catch(()=>toast('Copy not allowed here'))}catch(e){toast('Copy not allowed here')}});
 tap('joinCancel',()=>leaveCtl());tap('joinAnyway',()=>{Ctl.joinDone();Ctl.send(true)});
-if(window.claude&&window.claude.use)$('cQr').classList.add('hidden'); // sessions inside Claude can't be reached from the public site
+if(window.claude&&window.claude.use)['cQr','mQr'].forEach(k=>$(k).classList.add('hidden')); // sessions inside Claude can't be reached from the public site
 
 /* ================= navigation ================= */
 function show(v){['home','mon','ctl'].forEach(x=>$(x).classList.toggle('on',x===v));}
