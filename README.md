@@ -7,7 +7,8 @@ A patient monitor, defibrillator and pacer simulator for resuscitation training 
 ## Running a session
 1. On the instructor's phone or laptop, open the link and tap **Start new session**. A 5-character code appears.
 2. On the learners' tablet or laptop, open the same link, type the code and tap **Join as monitor**.
-3. Change rhythms and vitals on the controller; the monitor follows within a second or two. Shocks and pacing done on the monitor show up on the controller.
+3. To add another instructor, tap **Join with QR** beside the code on the controller and let them scan it with a phone or tablet camera. The link opens ShockER and joins that session with its current rhythm, vitals and case, without changing anything on the monitor. Typing the code and tapping **Rejoin as instructor** does the same. All instructors stay in step, and the latest change wins. Anyone with the QR code or session code can control the session, so keep them away from learners.
+4. Change rhythms and vitals on the controller; the monitor follows within a second or two. Shocks and pacing done on the monitor show up on the controller.
 
 ## What the instructor can do
 - **Monitor tab:** pick a rhythm (rhythm presets change only the rhythm; vitals stay manual), set vitals with an optional trend time, and set how the patient responds to shocks and pacing (separate electrical and mechanical capture thresholds).

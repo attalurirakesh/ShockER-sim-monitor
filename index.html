@@ -118,6 +118,12 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:#0b1016;bor
 .cbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#0e141b;border-bottom:1px solid #1f2a37}
 .cbar .code{font:700 30px/1 "Barlow Condensed",system-ui;letter-spacing:6px;background:#16202b;padding:6px 14px;border-radius:10px}
 .cbar .lbl{color:var(--mute);font-size:13px;line-height:1.2}
+.codebox{display:flex;align-items:center;gap:8px}.codebox button{font-weight:700;background:#e8eef5;color:#0a0e13;display:flex;align-items:center;gap:7px}
+.dlg{position:fixed;inset:0;z-index:46;background:rgba(3,5,8,.88);display:flex;overflow:auto;padding:14px}
+.dlg>div{margin:auto;width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.dlg h2{margin:0;font-size:22px}.dlg p{margin:0;color:var(--mute);font-size:15px}.dlg .row{justify-content:center}
+#qrImg{align-self:center;width:min(100%,56vh,360px);aspect-ratio:1;background:#fff;border-radius:10px}#qrImg svg{display:block;width:100%;height:100%}
+.dlg .code{font:700 40px/1 "Barlow Condensed",system-ui;letter-spacing:8px;margin-right:-8px}
 .send{background:#1e6ae0;font-weight:800;font-size:17px;min-height:48px;padding:0 20px}
 .send.dirty{background:#ff8a1f;color:#1b0d00;animation:pulse .8s ease-in-out infinite alternate}
 .cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:14px 16px 40px;max-width:1500px;margin:0 auto}
@@ -218,6 +224,7 @@ input{-webkit-user-select:text;user-select:text}
       <p>Start a session on your phone or laptop. Set the rhythm, vitals and how the patient responds to shocks and pacing.</p>
       <button class="big" id="hStart">Start new session</button>
       <div class="row"><input id="ctlCodeIn" placeholder="Code" maxlength="6" aria-label="Existing session code" style="width:120px;text-transform:uppercase;letter-spacing:3px"><button id="hRejoin">Rejoin as instructor</button></div>
+      <p>Joining a colleague's session? Scan the QR code on their controller with your phone or tablet camera.</p>
     </div>
     <div class="card">
       <h2>Patient monitor</h2>
@@ -294,7 +301,7 @@ input{-webkit-user-select:text;user-select:text}
 <!-- ================= CONTROLLER ================= -->
 <section id="ctl" class="view">
   <div class="cbar">
-    <div><div class="lbl">Session code</div><div class="code" id="cCode">-----</div></div>
+    <div><div class="lbl">Session code</div><div class="codebox"><div class="code" id="cCode">-----</div><button id="cQr"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h8v8H1zm2 2v4h4V3zM11 1h8v8h-8zm2 2v4h4V3zM1 11h8v8H1zm2 2v4h4v-4zM11 11h3v3h-3zM16 11h3v3h-3zM13.500 14h3v3h-3zM11 16h3v3h-3zM16 16h3v3h-3z"/></svg>Join with QR</button></div></div>
     <div class="lbl" id="cLink"><i class="dot"></i>Local</div>
     <div class="lbl" id="cMons">No monitor joined yet</div>
     <span class="sp"></span>
@@ -387,6 +394,20 @@ input{-webkit-user-select:text;user-select:text}
 </section>
 
 <div class="artv hidden" id="artFs"><header><b id="artFsT"></b><span class="sp"></span><button id="artFsShow" class="send">Show on monitor</button><button id="artFsClose">Close</button></header><div class="artbody" id="artFsBody"></div></div>
+<div class="dlg hidden" id="qrSheet" role="dialog" aria-modal="true" aria-labelledby="qrH"><div>
+  <h2 id="qrH">Join as instructor</h2>
+  <p>Scan with a phone or tablet camera. It opens ShockER and joins this session.</p>
+  <div id="qrImg"></div>
+  <div class="code" id="qrCode"></div>
+  <p>Anyone who scans this can control the patient, so keep it away from learners.</p>
+  <div class="row"><button id="qrCopy">Copy join link</button><button id="qrClose" class="send">Done</button></div>
+</div></div>
+<div class="dlg hidden" id="joinSheet" role="dialog" aria-modal="true" aria-labelledby="joinH"><div>
+  <h2 id="joinH">Joining session</h2>
+  <div class="code" id="joinCode"></div>
+  <p id="joinMsg" aria-live="polite"></p>
+  <div class="row"><button id="joinCancel">Cancel</button><button id="joinAnyway" class="send hidden">Start it from this device</button></div>
+</div></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -725,6 +746,29 @@ class Link{
 }
 const linkHtml=l=>'<i class="dot '+(l.status==='online'?'ok':l.status==='connecting'?'warn':'')+'"></i>'+l.label();
 
+/* ================= QR code: version 5, level M, byte mode (up to 84 characters), as an SVG ================= */
+function qrSvg(text){const by=[...new TextEncoder().encode(text)];if(by.length>84)return '';
+ const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)};put(4,4);put(by.length,8);by.forEach(b=>put(b,8));put(0,Math.min(4,688-bits.length));while(bits.length%8)bits.push(0);
+ const D=[];for(let i=0;i<bits.length;i+=8)D.push(parseInt(bits.slice(i,i+8).join(''),2));for(let k=0;D.length<86;k++)D.push(k%2?17:236);
+ const E=[],Lg=[];for(let i=0,x=1;i<255;i++){E[i]=x;Lg[x]=i;x<<=1;if(x>255)x^=285}const mul=(a,b)=>a&&b?E[(Lg[a]+Lg[b])%255]:0;
+ let g=[1];for(let i=0;i<24;i++){const n=new Array(g.length+1).fill(0);g.forEach((c,j)=>{n[j]^=c;n[j+1]^=mul(c,E[i])});g=n}
+ const ec=d=>{const m=d.concat(new Array(24).fill(0));for(let i=0;i<d.length;i++){const f=m[i];if(f)g.forEach((c,j)=>m[i+j]^=mul(c,f))}return m.slice(d.length)};
+ const A=D.slice(0,43),B=D.slice(43),ea=ec(A),eb=ec(B),cw=[];A.forEach((x,i)=>cw.push(x,B[i]));ea.forEach((x,i)=>cw.push(x,eb[i]));
+ const N=37,M=Array.from({length:N},()=>new Array(N).fill(null)),set=(r,c,v)=>{if(r>=0&&c>=0&&r<N&&c<N)M[r][c]=v?1:0};
+ const ring=(R,C,h)=>{for(let y=-h;y<=h;y++)for(let x=-h;x<=h;x++){const d=Math.max(Math.abs(x),Math.abs(y));set(R+y,C+x,h===4?d!==2&&d!==4:d!==1)}};
+ ring(3,3,4);ring(3,N-4,4);ring(N-4,3,4);ring(30,30,2);for(let i=8;i<N-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ const F=21522; /* format bits: level M, mask 0 */
+ const fb=i=>F>>i&1;for(let i=0;i<=5;i++)set(i,8,fb(i));set(7,8,fb(6));set(8,8,fb(7));set(8,7,fb(8));for(let i=9;i<15;i++)set(8,14-i,fb(i));
+ for(let i=0;i<8;i++)set(8,N-1-i,fb(i));for(let i=8;i<15;i++)set(N-15+i,8,fb(i));set(N-8,8,1);
+ let k=0,up=true;for(let c=N-1;c>0;c-=2){if(c===6)c=5;for(let i=0;i<N;i++){const y=up?N-1-i:i;for(const x of[c,c-1])if(M[y][x]===null){const b=k<1072?cw[k>>3]>>(7-k%8)&1:0;k++;M[y][x]=b^((y+x)%2===0?1:0)}}up=!up}
+ let d='';M.forEach((row,y)=>row.forEach((v,x)=>{if(v)d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z'}));
+ return '<svg viewBox="0 0 45 45" shape-rendering="crispEdges" role="img" aria-label="QR code to join this session"><path fill="#fff" d="M0 0h45v45H0z"/><path fill="#000" d="'+d+'"/></svg>'}
+const SITE='https://attalurirakesh.github.io/ShockER-sim-monitor/';
+const joinUrl=code=>{const h='#join='+code,u=/^https?:$/.test(location.protocol)?location.origin+location.pathname+h:'';return u&&u.length<=84?u:SITE+h};
+/* What one instructor's device accepts from another (or from the monitor's copy): known fields of the right type only. */
+const like=(def,o)=>{const x={};for(const k in def)x[k]=o&&typeof o[k]===typeof def[k]?o[k]:def[k];return x};
+const stampOf=p=>{const u=+(p&&(p.u||p.rev))||0;return u>0&&u<Date.now()+864e5?u:0};
+
 /* ================= artefact library: 12-lead ECGs, gases, labs, reports ================= */
 const RBBB={rp:{V1:.55,V2:.35},sw:{I:.25,aVL:.15,V5:.3,V6:.32},t:{V1:-.12,V2:-.08},qw:1.25};
 const ECGS=[
@@ -971,7 +1015,7 @@ const Mon={
   this.v={hr:this.P.hr,ar:this.P.ar,spo2:this.P.spo2,sys:this.P.sys,dia:this.P.dia,etco2:this.P.etco2,rr:this.P.rr};this.tr=null;this.eng.v=this.v;
   this.dev={leads:false,pads:false,spo2:false,cuff:false,co2:false,lead:'II',size:1,unit:'mmHg'};
   this.df={J:150,st:'idle',sync:false,chargeEnd:0,chargedAt:0};this.pc={on:false,mode:'demand',rate:70,ma:0};
-  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};this.flN=null;this.abN=null;this.big=false;$('bBig').textContent='Large ABP';$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;
+  this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};this.flN=null;this.abN=null;this.big=false;$('bBig').textContent='Large ABP';$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;this.cu=0;this.cs=null;
   const now=performance.now()/1000;this.eng.reset(now);this.eng.setParams(this.P);
   this.sw=new Sweep($('mCv'),[
    {w:1.7,color:'#38f07a',on:false,map:(v,r)=>r.y0+r.h*.56-v*r.h*.3*this.dev.size},
@@ -1036,12 +1080,14 @@ const Mon={
   this.updOff();this.renderPace()},
  onPeers(){const ps=this.link.peers();const ctls=ps.filter(p=>p.role==='ctl'&&p.rev);
   $('mLink').innerHTML=linkHtml(this.link)+(ctls.length?' · instructor connected':' · waiting for instructor');
-  if(!ctls.length)return;const c=ctls.sort((a,b)=>b.rev-a.rev)[0];
+  if(!ctls.length)return;const c=ctls.sort((a,b)=>stampOf(b)-stampOf(a))[0],u=stampOf(c);
+  if(c.u&&u<this.cu)return; // a device that slept through later changes: it catches up from our copy
   const a=c.art&&typeof c.art==='object'?c.art:null;
   if(a&&a.n&&a.n!==this.artN){this.artN=a.n;this.showArt(String(a.id),a.note)}else if(!a&&this.artN){this.artN=null;this.hideArt(true)}
   const fl=+c.flush||0;if(this.flN!=null&&fl&&fl!==this.flN)this.flush();this.flN=fl;
   if(c.cfgRev&&c.cfgRev!==this.cfgRev){this.cfg=Object.assign({},DEFAULT_CFG,c.cfg);if(this.cfgRev)this.shockCount=0;this.cfgRev=c.cfgRev;this.syncPace()}
-  if(c.rev>this.floor&&c.rev!==this.rev&&c.s){this.rev=c.rev;this.applyState(c.s,c.s.trend)}},
+  if(c.rev>this.floor&&c.rev!==this.rev&&c.s){this.rev=c.rev;this.applyState(c.s,c.s.trend)}
+  if(u!==this.cu){this.cu=u;this.cs=c;this.push()}},
  showArt(id,note){let it=id==='note'?{kind:'note',show:String((note&&note.t)||'Note').slice(0,60),text:String((note&&note.x)||'').slice(0,700)}:ARTID[id];
   if(!it){if(/^u_/.test(id)){this.need=id;this.artItem=null;$('artTitle').textContent='Result';$('artTime').textContent='';$('artView').classList.remove('hidden');renderArt({kind:'loading',text:'Receiving from the instructor…'},$('artBody'),true);this.push()}
    this.pendingArt=[id,note];libListeners.push(()=>{if(this.pendingArt&&this.pendingArt[0]===id&&ARTID[id]){this.pendingArt=null;this.showArt(id)}});return}
@@ -1059,7 +1105,8 @@ const Mon={
  push(){if(!this.link)return;const d=this.dev,df=this.df,pc=this.pc;
   this.link.set({uid,role:'mon',dev:{leads:d.leads,pads:d.pads,spo2:d.spo2,cuff:d.cuff,co2:d.co2,lead:this.ecgSource()||'off'},
    df:{J:df.J,st:df.st,sync:df.sync},nibp:this.nibpAuto||0,need:this.need||null,art:this.artShown?(this.artShown+($('artView').classList.contains('hidden')?':closed':'')):null,pc:{on:pc.on,mode:pc.mode,rate:pc.rate,ma:pc.ma},hr:this.shownHr||'--',shocks:this.shockTotal||0,
-   shock:this.lastShock,log:this.log.slice(-12)})},
+   shock:this.lastShock,log:this.log.slice(-12),
+   cs:this.cs?{u:this.cu,rev:this.rev,s:this.P,cfg:this.cfg,cfgRev:this.cfgRev,art:this.cs.art||null,flush:this.cs.flush||0,hs:this.cs.hs||null,cid:this.cs.cid||null}:null})},
  addLog(m){const d=new Date();this.log.push({i:uid+'-'+Date.now()+'-'+Math.floor(Math.random()*1e4),t:hhmmss(d),m:m.slice(0,90)});if(this.log.length>300)this.log.shift();if(!$('logSheet').classList.contains('hidden'))this.renderLog();this.push()},
  renderLog(){$('logBody').innerHTML='';[...this.log].reverse().forEach(e=>{const r=document.createElement('div');const b=document.createElement('b');b.textContent=e.t;const s=document.createElement('span');s.textContent=e.m;r.append(b,s);$('logBody').appendChild(r)})},
  // ---- devices
@@ -1207,16 +1254,34 @@ tap('artBack',()=>Mon.hideArt(false));tap('artFull',()=>$('mFull').click());tap(
 const SL={rhythm:[['hr','Heart rate',10,250,1,'bpm'],['ar','Atrial rate',40,350,5,'/min'],['pr','PR interval',100,400,10,'ms'],['st','ST deviation',-3,6,.5,'mm'],['pvc','PVCs',0,30,1,'/min']],
  vital:[['spo2','SpO₂',50,100,1,'%'],['sys','Systolic',0,250,1,'mmHg'],['dia','Diastolic',0,150,1,'mmHg'],['etco2','EtCO₂',0,80,1,'mmHg'],['rr','Resp rate',0,50,1,'/min']]};
 const Ctl={
- start(code){this.code=code;store.set('ctl',{code});this.sentAt={};
+ start(code,join){this.code=code;store.set('ctl',{code});this.sentAt={};this.u=0;this.tr=0;this.hs=null;this.liveCase=null;this.flushN=0;this.knownMon=new Set();this.joining=!!join;
   this.S=Object.assign({},DEFAULT_S,store.get('stage',{}));this.L=Object.assign({},this.S);this.rev=0;this.cfg=Object.assign({},DEFAULT_CFG,store.get('cfg',{}));this.cfgRev=Date.now();
   this.auto=false;this.seenShock=new Set();this.log=store.get('log.'+code,[]);this.seen=new Set(this.log.map(e=>e.i));
   $('cCode').textContent=code;this.art=null;this.prevId=null;this.libCat='all';this.caseId=store.get('caseId','c_inf');this.tab('mon');this.build();this.buildArt();this.renderCases();
   this.link=new Link(code,()=>this.onPeers());
-  this.send(true);
+  if(join){this.link.set({uid,role:'ctl',rev:0});this.joinWait()}else this.send(true);
   this.eng=new Engine();this.eng.reset(performance.now()/1000);this.eng.setParams(this.S);
   this.sw=new Sweep($('pvCv'),[{w:1.6,color:'#38f07a',on:true,map:(v,r)=>r.y0+r.h*.58-v*r.h*.32},{w:1,color:'#33d6ff',on:true,map:(v,r)=>r.y0+r.h*.88-v*r.h*.6},{w:1.2,color:'#ff4d5e',on:true,map:(v,r)=>r.y0+r.h-4-(v/220)*(r.h-8)}],5);
   this.raf=requestAnimationFrame(()=>this.frame());this.renderLog();this.onPeers()},
- stop(){cancelAnimationFrame(this.raf);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect()},
+ stop(){this.joinDone();clearTimeout(this.aT);$('qrSheet').classList.add('hidden');cancelAnimationFrame(this.raf);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect()},
+ // ---- joining a running session: take over its current state, never push our own over it
+ joinWait(){$('joinCode').textContent=this.code;$('joinMsg').textContent='Connecting to the other devices…';$('joinAnyway').classList.add('hidden');$('joinSheet').classList.remove('hidden');clearTimeout(this.jT);
+  this.jT=setTimeout(()=>{$('joinMsg').textContent='Still looking. Check that the other instructor\'s device is awake, online and in this session. If you are the only instructor, you can start the session from here.';$('joinAnyway').classList.remove('hidden')},9000)},
+ joinDone(){clearTimeout(this.jT);this.joining=false;$('joinSheet').classList.add('hidden')},
+ adopt(c){const was=this.joining,oldRev=this.rev,L=like(DEFAULT_S,c.s);if(!RHYTHMS[L.rhythm])L.rhythm='sinus';
+  const S=Object.assign({},L);if(!was)for(const k in DEFAULT_S)if(this.S[k]!==this.L[k])S[k]=this.S[k]; // keep edits not sent yet
+  this.L=L;this.S=S;this.u=stampOf(c);this.rev=+c.rev||this.u;this.tr=+(c.s&&c.s.trend)||0;
+  this.cfg=like(DEFAULT_CFG,c.cfg);if(this.cfg.shTo!=='none'&&!PRESETS[this.cfg.shTo])this.cfg.shTo='none';this.cfgRev=+c.cfgRev||this.u;
+  const a=c.art;this.art=a&&a.n&&a.id?{id:String(a.id),n:a.n}:null;if(this.art&&a.note)this.art.note={t:String(a.note.t||'').slice(0,60),x:String(a.note.x||'').slice(0,700)};
+  const fl=+c.flush||0;if(!was&&fl&&fl!==this.flushN)this.eng.flush();this.flushN=fl;
+  if(c.hs){this.hs=String(c.hs);this.seenShock.add(this.hs)}
+  if(c.cid&&c.cid!==this.liveCase){this.liveCase=String(c.cid);if(this.allCases().some(x=>x.id===c.cid)){this.caseId=c.cid;this.renderCases()}}
+  if(was){this.joinDone();this.addLog('Joined session '+this.code);toast('Joined session '+this.code+' as instructor')}
+  if(this.rev!==oldRev){if(!was)this.addLog('Other instructor: '+RHYTHMS[L.rhythm]+(NOBEAT.has(L.rhythm)?'':' '+L.hr+' bpm')+(hasPulse(L)?', BP '+L.sys+'/'+L.dia+', SpO₂ '+L.spo2:', no pulse'));this.markPreset(null)}
+  const it=this.art&&ARTID[this.art.id];$('artNow').textContent=this.art?'On the monitor: '+(this.art.id==='note'?((this.art.note&&this.art.note.t)||'Note'):it?it.title:'another instructor\'s artefact'):'';
+  this.renderCfg();this.renderLib();if(this.eng)this.eng.setParams(this.S);this.pub();this.renderForm()},
+ pub(){this.link.set({uid,role:'ctl',u:this.u,rev:this.rev,s:Object.assign({},this.L,{trend:this.tr}),cfg:this.cfg,cfgRev:this.cfgRev,art:this.art||null,flush:this.flushN||0,hs:this.hs,cid:this.liveCase})},
+ showQr(){$('qrImg').innerHTML=qrSvg(joinUrl(this.code));$('qrCode').textContent=this.code;$('qrSheet').classList.remove('hidden');$('qrClose').focus()},
  allCases(){return CASES.concat(store.get('cases',[]))},
  curCase(){return this.allCases().find(c=>c.id===this.caseId)||null},
  renderCases(){const sel=$('caseSel');sel.innerHTML='';const g1=el('optgroup');g1.label='Built-in cases';const g2=el('optgroup');g2.label='My cases';
@@ -1225,7 +1290,7 @@ const Ctl={
   $('caseBrief').textContent=c?(c.brief||''):'';const st=$('caseStages');st.innerHTML='';
   if(c){(c.stages||[]).forEach(([n,ch],i)=>{const b=el('button',null,'▶ '+n);b.onclick=()=>this.stage(i);st.appendChild(b)});if(!(c.stages||[]).length)st.appendChild(el('span','hint','No stages yet.'))}
   $('caseDel').disabled=!(c&&c.mine);$('caseStage').disabled=!(c&&c.mine);this.renderCat();this.renderPin()},
- startCase(){const c=this.curCase();if(!c)return;this.S=Object.assign({},DEFAULT_S,c.arrival);this.cfg=Object.assign({},DEFAULT_CFG,c.cfg||{});this.cfgRev=Date.now();store.set('cfg',this.cfg);
+ startCase(){const c=this.curCase();if(!c)return;this.liveCase=c.id;this.S=Object.assign({},DEFAULT_S,c.arrival);this.cfg=Object.assign({},DEFAULT_CFG,c.cfg||{});this.cfgRev=Date.now();store.set('cfg',this.cfg);
   this.renderCfg();this.markPreset(null);this.changed();this.addLog('Case started: '+c.name);this.send();toast('Arrival state sent to the monitor')},
  stage(i){const c=this.curCase();if(!c||!c.stages[i])return;const[n,ch]=c.stages[i];let base=Object.assign({},this.L);if(ch.rhythm)Object.assign(base,pick(RBASE,RKEYS));
   this.S=Object.assign(base,ch);this.markPreset(null);this.changed();this.addLog('Stage: '+n);this.send();toast('Stage sent: '+n)},
@@ -1351,16 +1416,20 @@ const Ctl={
   $('autoSend').textContent=this.auto?'Auto-send on':'Auto-send off';$('autoSend').style.background=this.auto?'#1e5d92':'#1a2430'},
  renderCfg(){const c=this.cfg;$('shTo').value=c.shTo;$('shN').value=String(c.shN);$('shJ').value=c.shJ;$('shJo').textContent=c.shJ?'≥ '+c.shJ+' J':'any';
   $('thr').value=c.thr;$('thro').textContent=c.thr+' mA';$('mthr').value=c.mthr;$('mthro').textContent=c.mthr+' mA';$('vfUnsync').classList.toggle('on',c.vfUnsync);$('mech').classList.toggle('on',c.mech)},
- send(cfgOnly){if(!cfgOnly){const prev=this.L;this.L=Object.assign({},this.S);this.rev=Date.now();
+ send(cfgOnly){if(this.joining)return;this.u=Math.max(Date.now(),this.u+1);
+  if(!cfgOnly){const prev=this.L;this.L=Object.assign({},this.S);this.rev=this.u;
    this.addLog('Sent: '+RHYTHMS[this.L.rhythm]+(NOBEAT.has(this.L.rhythm)?'':' '+this.L.hr+' bpm')+(hasPulse(this.L)?', BP '+this.L.sys+'/'+this.L.dia+', SpO₂ '+this.L.spo2:', no pulse')+(this.L.cpr?', CPR':'')+(+$('trend').value&&prev.rhythm===this.L.rhythm?' (trend '+$('trend').value+' s)':''))}
-  if(!this.rev)this.rev=Date.now();
-  this.link.set({uid,role:'ctl',rev:this.rev,s:Object.assign({},this.L,{trend:cfgOnly?0:(+$('trend').value||0)}),cfg:this.cfg,cfgRev:this.cfgRev,art:this.art||null,flush:this.flushN||0});this.renderForm()},
- onPeers(){const ps=this.link.peers(),mons=ps.filter(p=>p.role==='mon');
-  $('cLink').innerHTML=linkHtml(this.link);$('cMons').textContent=mons.length?mons.length+' monitor'+(mons.length>1?'s':'')+' joined':'No monitor joined yet';
+  if(!this.rev)this.rev=this.u;this.tr=cfgOnly?0:(+$('trend').value||0);
+  this.pub();this.renderForm()},
+ onPeers(){const ps=this.link.peers(),mons=ps.filter(p=>p.role==='mon'),ctls=ps.filter(p=>p.role==='ctl');
+  const src=ctls.filter(p=>p.rev).concat(mons.map(m=>m.cs).filter(Boolean)).filter(p=>p.s&&stampOf(p)).sort((a,b)=>stampOf(b)-stampOf(a))[0];
+  if(src&&stampOf(src)>this.u)this.adopt(src);
+  const lead=!this.joining&&!ctls.some(p=>p.rev&&p.u&&p.uid<uid); // with several instructors, one device handles shock conversions
+  $('cLink').innerHTML=linkHtml(this.link);$('cMons').textContent=mons.length?mons.length+' monitor'+(mons.length>1?'s':'')+' joined':'No monitor joined yet';if(ctls.length)$('cMons').textContent+=' · '+(ctls.length+1)+' instructors';
   const host=$('monStat');host.innerHTML='';
   if(!mons.length){host.innerHTML='<p class="hint">Waiting for a monitor to join with the code above.</p>'}
   mons.forEach(m=>{
-   if(!this.knownMon)this.knownMon=new Set();if(!this.knownMon.has(m.uid)){this.knownMon.add(m.uid);if(m.shock&&m.shock.id)this.seenShock.add(m.shock.id)}
+   if(!this.knownMon.has(m.uid)){this.knownMon.add(m.uid);if(m.shock&&m.shock.id)this.seenShock.add(m.shock.id)}
    const g=document.createElement('div');g.className='stat';const chip=(l,val,cls)=>{const c=document.createElement('div');c.className='chip '+(cls||'');const s=document.createElement('span');s.textContent=l;const b=document.createElement('b');b.textContent=val;c.append(s,b);g.appendChild(c)};
    if(m.need)this.sendItem(String(m.need));
    const d=m.dev||{},df=m.df||{},pc=m.pc||{};
@@ -1374,8 +1443,8 @@ const Ctl={
    if(m.art){const[aid,cl]=String(m.art).split(':');const it=ARTID[aid];chip('On screen',(aid==='note'?'note':(it?it.show:aid))+(cl?' (closed by learners)':''),cl?'':'hot')}
    host.appendChild(g);
    (m.log||[]).forEach(e=>{if(e&&e.i&&!this.seen.has(e.i)){this.seen.add(e.i);this.log.push({i:String(e.i),t:String(e.t),m:'Monitor: '+String(e.m)});this.logDirty=1}});
-   const sh=m.shock;if(sh&&sh.id&&!this.seenShock.has(sh.id)){this.seenShock.add(sh.id);
-    if(sh.conv&&PRESETS[sh.conv]){this.S=applyPreset(this.L,sh.conv);this.markPreset(sh.conv);this.addLog('Monitor converted to '+PRESETS[sh.conv][0]+' after shock');if(sh.rule){this.cfg.shTo='none';this.cfgRev=Date.now();store.set('cfg',this.cfg);this.renderCfg();this.addLog('Shock rule used up, reset to No change')}this.eng.setParams(this.S);this.send()}}
+   const sh=m.shock;if(sh&&sh.id&&!this.seenShock.has(sh.id)&&(lead||!sh.conv)){this.seenShock.add(sh.id);
+    if(sh.conv&&PRESETS[sh.conv]){this.hs=sh.id;this.S=applyPreset(this.L,sh.conv);this.markPreset(sh.conv);this.addLog('Monitor converted to '+PRESETS[sh.conv][0]+' after shock');if(sh.rule){this.cfg.shTo='none';this.cfgRev=Date.now();store.set('cfg',this.cfg);this.renderCfg();this.addLog('Shock rule used up, reset to No change')}this.eng.setParams(this.S);this.send()}}
   });
   if(this.logDirty){this.logDirty=0;this.log.sort((a,b)=>a.t<b.t?-1:1);this.saveLog();this.renderLog()}},
  addLog(m){const e={i:uid+'-'+Date.now()+Math.random(),t:hhmmss(new Date()),m};this.seen.add(e.i);this.log.push(e);this.saveLog();this.renderLog()},
@@ -1400,19 +1469,31 @@ tap('noteShow',()=>{const t=$('noteT').value.trim().slice(0,60),x=$('noteX').val
 tap('autoSend',()=>{Ctl.auto=!Ctl.auto;if(Ctl.auto)Ctl.send();Ctl.renderForm()});
 tap('clogCopy',()=>{const txt=Ctl.log.map(e=>e.t+'  '+e.m).join('\n');navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast('Log copied')).catch(()=>toast('Copy not allowed here'))});
 tap('clogClear',()=>{Ctl.log=[];Ctl.saveLog();Ctl.renderLog()});
-tap('cExit',()=>{Ctl.stop();show('home')});
+tap('cExit',()=>leaveCtl());
+tap('cQr',()=>Ctl.showQr());const closeQr=()=>$('qrSheet').classList.add('hidden');tap('qrClose',closeQr);
+$('qrSheet').addEventListener('click',e=>{if(e.target===$('qrSheet'))closeQr()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQr()});
+tap('qrCopy',()=>{const u=joinUrl(Ctl.code);try{navigator.clipboard.writeText(u).then(()=>toast('Join link copied')).catch(()=>toast('Copy not allowed here'))}catch(e){toast('Copy not allowed here')}});
+tap('joinCancel',()=>leaveCtl());tap('joinAnyway',()=>{Ctl.joinDone();Ctl.send(true)});
+if(window.claude&&window.claude.use)$('cQr').classList.add('hidden'); // sessions inside Claude can't be reached from the public site
 
 /* ================= navigation ================= */
 function show(v){['home','mon','ctl'].forEach(x=>$(x).classList.toggle('on',x===v));}
 const newCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
 const clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-tap('hStart',()=>{show('ctl');Ctl.start(newCode())});
-tap('hRejoin',()=>{const c=clean($('ctlCodeIn').value);if(c.length<4){toast('Enter the session code');return}show('ctl');Ctl.start(c)});
+const joinHash=()=>{const m=/^#join=([a-z0-9]{4,6})$/i.exec(location.hash);return m?m[1].toUpperCase():''};
+const setHash=h=>{try{history.replaceState(null,'',location.pathname+location.search+h)}catch(e){}};
+function leaveCtl(){Ctl.stop();setHash('');show('home')}
+/* Scanned link (#join=CODE): straight in as an instructor. The link stays in the address so a reload rejoins. */
+function joinCtl(c){if($('ctl').classList.contains('on'))Ctl.stop();if($('mon').classList.contains('on'))Mon.stop();show('ctl');setHash('#join='+c);Ctl.start(c,true)}
+window.addEventListener('hashchange',()=>{const c=joinHash();if(c&&!($('ctl').classList.contains('on')&&Ctl.code===c))joinCtl(c)});
+tap('hStart',()=>{setHash('');show('ctl');Ctl.start(newCode())});
+tap('hRejoin',()=>{const c=clean($('ctlCodeIn').value);if(c.length<4){toast('Enter the session code');return}joinCtl(c)});
 tap('hJoin',()=>{const c=clean($('codeIn').value);if(c.length<4){toast('Enter the code shown on the controller');return}store.set('mon',{code:c});show('mon');Mon.start(c,false)});
 tap('hSolo',()=>{show('mon');Mon.start('SOLO',true);Mon.dev.leads=true;Mon.dev.pads=true;Mon.dev.spo2=true;Mon.dev.co2=true;Mon.dev.cuff=true;Mon.renderAll();toast('Solo mode: everything attached, normal sinus rhythm')});
-$('codeIn').value=(store.get('mon',{}).code)||'';{const h=clean(location.hash.slice(1)||QS.get('code')||'');if(h.length>=4)$('codeIn').value=h}$('ctlCodeIn').value=(store.get('ctl',{}).code)||'';
+$('codeIn').value=(store.get('mon',{}).code)||'';{const h=joinHash()?'':clean(location.hash.slice(1)||QS.get('code')||'');if(h.length>=4)$('codeIn').value=h}$('ctlCodeIn').value=(store.get('ctl',{}).code)||'';
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('hJoin').click()});
-window.__sim={Engine,APAT,ALINE,Mon,Ctl,ART,gen12,draw12};
+if(joinHash())joinCtl(joinHash());
+window.__sim={qrSvg,joinUrl,Engine,APAT,ALINE,Mon,Ctl,ART,gen12,draw12};
 }
 </script>
 </body>
