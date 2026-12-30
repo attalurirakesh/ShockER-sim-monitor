@@ -57,19 +57,26 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:#0b1016;bor
 #mAlarm.med{background:#f2b80f;color:#111}
 #mAlarm.lo{background:#2a3644;color:#cfe}
 @keyframes blink{50%{opacity:.45}}
-.mbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 200px 236px;grid-template-rows:minmax(0,1fr);min-height:0}
+.mbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 200px 236px;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .waves{position:relative;min-height:0;border-right:1px solid #141b24}
 .waves canvas{position:absolute;inset:0;width:100%;height:100%}
 .rlbl{position:absolute;left:8px;font-size:13px;font-weight:600;pointer-events:none}
-.roff{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:1px;pointer-events:none;font-size:15px}
-.nums{display:flex;flex-direction:column;border-right:1px solid #141b24;min-height:0}
-.nb{flex:1;padding:4px 10px;border-bottom:1px solid #141b24;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.roff{border-bottom:1px solid #1b2531;position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:1px;pointer-events:none;font-size:15px}
+/* one row per tracing: Mon.layoutLabels gives each .nb the exact height of its lane, so a reading always sits beside its own trace */
+.nums{display:flex;flex-direction:column;border-right:1px solid #141b24;min-height:0;overflow:hidden}
+.nb{flex:none;height:25%;overflow:hidden;padding:4px 10px;border-bottom:1px solid #1b2531;display:flex;flex-direction:column;justify-content:center;min-height:0}
 .nb .l{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
-.nb .v{font-size:clamp(30px,6.4vh,62px);font-weight:600;line-height:1.05;text-align:right;white-space:nowrap}
+.nb .v{font-size:var(--nf,44px);font-weight:600;line-height:1.05;text-align:right;white-space:nowrap}
 .nb .s{font-size:13px;text-align:right;opacity:.85}
 .nb.hr{color:var(--ecg)}
 .nb.sp{color:var(--spo2)}.nb.ab{color:var(--abp)}.nb.ni{color:var(--nibp)}.nb.co{color:var(--co2)}
 .nb .v small{font-size:.5em}
+.nb.sm{padding:1px 8px}.nb.sm .l,.nb.sm .s{font-size:11px;line-height:1.15}.nb.sm #nRr{font-size:14px!important}.nb.sm .v{line-height:1}.nb.sm .unit{min-height:0;font-size:10px;line-height:1.1;border-radius:4px;padding:0 4px}
+.nibp{grid-row:2;grid-column:1/3;display:flex;align-items:baseline;gap:14px;padding:3px 10px;color:var(--nibp);border-right:1px solid #141b24;border-top:1px solid #1b2531;white-space:nowrap;overflow:hidden;font-size:14px;font-weight:600}
+.nibp .v{font-size:28px;font-weight:600;line-height:1.1}.nibp .s{font-size:17px}.nibp #nNiT{margin-left:auto;font-weight:500;opacity:.85}
+@media(max-height:480px){.nibp{padding:0 10px}.nibp .v{font-size:22px}}
+.tick{position:absolute;right:4px;font-size:11px;font-weight:600;line-height:12px;padding:0 2px;border-radius:3px;background:rgba(0,0,0,.65);pointer-events:none}
+.tline{position:absolute;left:0;right:0;height:1px;opacity:.16;pointer-events:none}
 .unit{font-size:12px;border:1px solid currentColor;border-radius:6px;min-height:24px;padding:0 6px;background:none}
 .defib{display:flex;flex-direction:column;background:#0c1117;min-height:0;overflow:auto}
 .tabs{display:grid;grid-template-columns:1fr 1fr}
@@ -109,8 +116,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:#0b1016;bor
 .sheet .body{overflow:auto;padding:8px 12px;font-size:14px}
 .log div{padding:4px 0;border-bottom:1px solid #18212b;display:flex;gap:10px}
 .log b{color:var(--mute);font-weight:600;min-width:70px;font-variant-numeric:tabular-nums}
-@media(max-width:980px){.mbody{grid-template-columns:minmax(0,1fr) 150px 200px}.nb .v{font-size:32px}}
-@media(max-width:700px){body{overflow:auto}#mon{height:auto;min-height:100%}.mbody{grid-template-columns:minmax(0,1fr) 120px;grid-template-rows:min(56vh,420px) auto}.waves{grid-column:1}.nums{grid-column:2}.defib{grid-column:1/-1}.nb .v{font-size:26px}}
+@media(max-width:980px){.mbody{grid-template-columns:minmax(0,1fr) 150px 200px}}
+@media(max-width:700px){body{overflow:auto}#mon{height:auto;min-height:100%}.mbody{grid-template-columns:minmax(0,1fr) 120px;grid-template-rows:min(56vh,420px) auto auto}}
 
 /* ---------- controller ---------- */
 #ctl{background:#0a0e13;overflow:auto}
@@ -176,7 +183,7 @@ input{-webkit-user-select:text;user-select:text}
 .catc.cur{outline:2px solid #2f7de1}.catc b{font-size:15px}.catc p{margin:0;font-size:13px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}.chips button{min-height:30px;font-size:12px;padding:0 8px;background:#0f1822;border:1px solid #2a3a4e;border-radius:14px}
 .aprev{background:#0a0e13;border-radius:10px;height:min(62vh,640px);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
-.waves{grid-row:1;grid-column:1}.nums{grid-row:1;grid-column:2}.defib{grid-row:1;grid-column:3}
+.waves{grid-row:1;grid-column:1}.nums{grid-row:1;grid-column:2}.defib{grid-row:1/3;grid-column:3}
 .artv{position:fixed;inset:0;z-index:30;background:#0b0f14;display:flex;flex-direction:column;min-height:0}
 #artFs{z-index:45}
 .artv.hidden{display:none}
@@ -207,7 +214,7 @@ input{-webkit-user-select:text;user-select:text}
 .artv header button{white-space:nowrap}
 .uadd[open]{background:#0d141c;border:1px solid #22324a;border-radius:10px;padding:8px 10px}
 .bignote{font-size:22px;white-space:pre-wrap}
-@media(max-width:700px){.defib{grid-row:2;grid-column:1/-1}}
+@media(max-width:700px){.defib{grid-row:3;grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -257,9 +264,9 @@ input{-webkit-user-select:text;user-select:text}
       <div class="nb hr"><div class="l"><span>HR</span><span id="nHrSrc">ECG</span></div><div class="v num" id="nHr">---</div><div class="s num" id="nHrLim">50 – 120</div></div>
       <div class="nb sp"><div class="l"><span>SpO₂</span><span>%</span></div><div class="v num" id="nSp">--</div><div class="s" id="nSpS"></div></div>
       <div class="nb ab"><div class="l"><span>ABP</span><span>mmHg</span></div><div class="v num" id="nAb">--/--</div><div class="s num" id="nAbM">(--)</div></div>
-      <div class="nb ni"><div class="l"><span>NIBP</span><span id="nNiT"></span></div><div class="v num" id="nNi">--/--</div><div class="s num" id="nNiM"></div></div>
       <div class="nb co"><div class="l"><span>EtCO₂</span><button class="unit" id="nUnit">mmHg</button></div><div class="v num" id="nCo">--</div><div class="s num">RR <span id="nRr" style="font-size:22px;font-weight:700">--</span></div></div>
     </div>
+    <div class="nibp"><span>NIBP</span><span class="v num" id="nNi">--/--</span><span class="s num" id="nNiM"></span><span>mmHg</span><span class="num" id="nNiT"></span></div>
     <div class="artv hidden" id="artView"><header><b id="artTitle"></b><span class="lbl" id="artTime"></span><span class="sp"></span><span class="num" id="artVit"></span><button id="artFull" title="Full screen">⛶</button><button id="artBack">Back to monitor</button></header><div class="artbody" id="artBody"></div></div>
     <aside class="defib">
       <div class="tabs"><button id="tDef" class="on">Defib</button><button id="tPace">Pacer</button></div>
@@ -502,7 +509,7 @@ class Engine{
   this.osc=[...Array(6)].map(()=>({f:2.5+Math.random()*5,ph:Math.random()*6.3,a:.3+Math.random()*.7}));this.tph=0;
   this.fo=[...Array(3)].map(()=>({f:5+Math.random()*4,ph:Math.random()*6.3,a:.6}));
   this.pace={on:false,mode:'demand',rate:70,ma:0,thr:60,mthr:80,mech:true};this.nextPace=0;this.lastV=-9;this.co2Ph=0;this.cprPh=0;
-  this.aq=[];this.ab=null;this.pT=null;this.xy=null;this.xv=0;this.flushTo=-9;this.am=[];this.ac=null;
+  this.aq=[];this.ab=null;this.pT=null;this.xy=null;this.xv=0;this.flushTo=-9;this.am=[];this.ac=null;this.settle=0;
   this.out={ecg:0,pl:0,abp:0,co2:0,mark:false};}
  reset(t){this.aq=[];this.ab=null;this.ac=null;this.am=[];this.flushTo=-9;this.t=t;this.beats=[];this.spikes=[];this.g={next:t+.3};this.nextPace=t+.2}
  setParams(np){const old=this.p.rhythm;if(np.apat!==this.p.apat||np.aline!==this.p.aline||old!==np.rhythm){this.am=[];this.ac=null;if(np.apat!==this.p.apat)this.snap=true}this.p=Object.assign({},np);if(np.rhythm!==old){this.beats=this.beats.filter(b=>b.tQ<=this.t+.02);this.g={next:Math.max(this.t+.25,this.blank)}}}
@@ -646,25 +653,42 @@ class Engine{
 }
 
 /* ================= sweep renderer ================= */
+/* every tracing uses the same part of its lane: f=0 is the bottom of the usable band, f=1 the top */
+const band=(r,f)=>r.y0+r.h*(.93-.83*f);
+/* torsades and CPR artefact swing both ways, so they are centred and scaled to stay inside the lane */
+const ecgG=p=>p.rhythm==='tdp'?[.5,.22]:p.cpr?[.5,.3]:[.6,.36];
+const ecgY=(v,r,g,p)=>{const[c,k]=ecgG(p);return r.y0+r.h*c-v*r.h*k*g};
+/* pressure range for the arterial lane. Follows the set pressures, never the damped trace, so an overdamped or narrow pulse still looks small */
+function abpRange(v,p,flat,seen){if(flat)return[0,100];const pp=Math.max(5,v.sys-v.dia),sw=['ppv','paradox','alternans'].includes(p.apat)||p.rhythm==='af'?.15:0;
+ let hi=v.sys+pp*(sw+(p.aline==='under'?.6:0))+(p.aline==='low'?15:0),lo=v.dia-pp*(sw+(p.aline==='under'?.15:0))-(p.aline==='high'?15:0);
+ if(seen){hi=Math.max(hi,seen[1]-4);lo=Math.min(lo,seen[0]+4)}
+ lo=Math.max(0,Math.floor((lo-4)/10)*10);hi=Math.ceil((hi+4)/10)*10;
+ for(let i=0;hi-lo<60||(hi-lo)%20;i++){if(i%2===0&&lo>0)lo-=10;else hi+=10}return[lo,Math.min(hi,320)]}
+const co2Top=v=>v<=46?50:v<=74?80:100;
 class Sweep{
  constructor(cv,rows,sweep){this.cv=cv;this.ctx=cv.getContext('2d');this.rows=rows;this.sweep=sweep||6;this.prev=null;
   this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(cv.parentElement);this.resize()}
  resize(){const r=this.cv.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1;
   this.W=Math.max(50,r.width);this.H=Math.max(50,r.height);this.cv.width=Math.round(this.W*d);this.cv.height=Math.round(this.H*d);
-  this.ctx.setTransform(d,0,0,d,0,0);this.ctx.clearRect(0,0,this.W,this.H);this.prev=null;
+  this.ctx.setTransform(d,0,0,d,0,0);
   const tot=this.rows.reduce((a,b)=>a+b.w,0);let y=0;for(const r of this.rows){r.y0=y;r.h=this.H*r.w/tot;y+=r.h}
+  this.redraw();
   if(this.onLayout)this.onLayout()}
+ redraw(){this.ctx.clearRect(0,0,this.W,this.H);this.prev=null;const h=this.hist;if(!h||!h.length)return;const t0=h[h.length-1].t-this.sweep*(1-20/this.W);this.plot(h.filter(s=>s.t>t0))}
  draw(samples){if(!samples.length)return;const c=this.ctx,W=this.W,gap=14;
   const xOf=t=>(t%this.sweep)/this.sweep*W;
+  const h=this.hist||(this.hist=[]);for(const s of samples){s.d=s.v.map((x,i)=>this.rows[i].on?x:null);h.push(s)}if(h.length>2600)h.splice(0,h.length-2100);
   let px=this.prev?this.prev.x:xOf(samples[0].t);const x1=xOf(samples[samples.length-1].t);
   // clear ahead
   if(x1>=px){c.clearRect(Math.floor(px)+1,0,Math.ceil(x1-px)+gap,this.H)}else{c.clearRect(Math.floor(px)+1,0,W-px+2,this.H);c.clearRect(0,0,x1+gap,this.H)}
   if(x1+gap>W)c.clearRect(0,0,x1+gap-W,this.H);
+  this.plot(samples)}
+ plot(samples){if(!samples.length)return;const c=this.ctx,W=this.W,xOf=t=>(t%this.sweep)/this.sweep*W;
   c.lineWidth=2;c.lineJoin='round';
   this.rows.forEach((r,i)=>{if(!r.on)return;c.strokeStyle=r.color;c.beginPath();
-   let lx=this.prev?this.prev.x:null,ly=this.prev?this.prev.y[i]:null;if(lx!=null&&ly!=null)c.moveTo(lx,ly);
-   for(const s of samples){const x=xOf(s.t),y=clamp(r.map(s.v[i],r),r.y0+2,r.y0+r.h-2);
-    if(lx==null||x<lx||ly==null){c.moveTo(x,y)}else c.lineTo(x,y);lx=x;ly=y}
+   let lx=this.prev?this.prev.x:null,ly=this.prev?this.prev.y[i]:null,lt=null;if(lx!=null&&ly!=null)c.moveTo(lx,ly);
+   for(const s of samples){if(s.d[i]==null){ly=null;continue}const x=xOf(s.t),y=clamp(r.map(s.d[i],r),r.y0+2,r.y0+r.h-2);
+    if(lx==null||x<lx||ly==null||(lt!=null&&s.t-lt>.2)){c.moveTo(x,y)}else c.lineTo(x,y);lx=x;ly=y;lt=s.t}
    c.stroke()});
   // sync markers
   const er=this.rows[0];
@@ -1019,11 +1043,12 @@ const Mon={
   this.df={J:150,st:'idle',sync:false,chargeEnd:0,chargedAt:0};this.pc={on:false,mode:'demand',rate:70,ma:0};
   this.log=[];this.mute=0;this.artN=null;this.artShown=null;this.artItem=null;this.need=null;this.rx={};this.flN=null;this.abN=null;this.big=false;$('bBig').textContent='Large ABP';$('artView').classList.add('hidden');$('mArt').classList.add('hidden');this.nibp=null;this.timer=null;this.cycle=null;this.lastShock=null;this.cu=0;this.cs=null;
   const now=performance.now()/1000;this.eng.reset(now);this.eng.setParams(this.P);
+  this.abR=[0,100];this.co2T=50;this.lastAbp=[];this.flushShown=-99;this.scT=0;
   this.sw=new Sweep($('mCv'),[
-   {w:1.7,color:'#38f07a',on:false,map:(v,r)=>r.y0+r.h*.56-v*r.h*.3*this.dev.size},
-   {w:1,color:'#33d6ff',on:false,map:(v,r)=>r.y0+r.h*.86-v*r.h*.62},
-   {w:1.05,color:'#ff4d5e',on:false,map:(v,r)=>r.y0+r.h-4-(v/this.abpScale())*(r.h-10)},
-   {w:.9,color:'#ffd43b',on:false,map:(v,r)=>r.y0+r.h-4-(v/50)*(r.h-10)}],6);
+   {w:1,color:'#38f07a',on:false,map:(v,r)=>ecgY(v,r,this.dev.size,this.P)},
+   {w:1,color:'#33d6ff',on:false,map:(v,r)=>band(r,.05+.85*v)},
+   {w:1,color:'#ff4d5e',on:false,map:(v,r)=>band(r,(v-this.abR[0])/(this.abR[1]-this.abR[0]))},
+   {w:1,color:'#ffd43b',on:false,map:(v,r)=>band(r,v/this.co2T)}],6);
   this.sw.onLayout=()=>this.layoutLabels();this.layoutLabels();
   $('mCode').textContent=solo?'SOLO':code;this.ctlSeen=new Set();if(!(window.claude&&window.claude.use))$('mQr').classList.toggle('hidden',!!solo);
   this.link=solo?null:new Link(code,()=>this.onPeers());if(this.link)this.link.onBlob=b=>this.onBlob(b);
@@ -1035,22 +1060,35 @@ const Mon={
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>this.wl=w).catch(()=>{})}catch(e){}
  },
  stop(){$('qrSheet').classList.add('hidden');cancelAnimationFrame(this.raf);clearInterval(this.tick);clearInterval(this.alarmLoop);clearInterval(this.readyT);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect();try{this.wl&&this.wl.release()}catch(e){}},
- abpScale(){const v=this.v,s=v.sys+(this.P.aline==='under'?.6*(v.sys-v.dia):this.P.aline==='low'?15:0);return s>215?300:s>157?220:160},
- setBig(b){this.big=!!b;const w=b?[1,.6,2.6,.6]:[1.7,1,1.05,.9];this.sw.rows.forEach((r,i)=>r.w=w[i]);this.sw.sweep=b?8:6;this.sw.resize();$('bBig').textContent=b?'Normal view':'Large ABP'},
- flush(){if(!this.P.art){toast('No arterial line connected');return}this.eng.flush();this.addLog('Arterial line fast flush')},
- layoutLabels(){const w=$('mWaves');w.querySelectorAll('.rlbl,.roff').forEach(n=>n.remove());
-  const names=[()=>this.ecgSource()?(this.ecgSource()==='PADS'?'Pads':'Lead '+this.ecgSource())+'  ×'+this.dev.size+(this.df.sync?'   SYNC':'')+(this.pc.on?'   PACING':''):'ECG',()=>'Pleth',()=>'ABP  0–'+this.abpScale(),()=>'CO₂'];
+ /* keep the arterial and CO2 lanes scaled to the patient. Large view and fast flush use a scale from zero, so the square wave and its bounces show in full */
+ updScale(){const e=this.eng,v=this.v,P=this.P,c=this.abR;let n;
+  if(this.big||e.t<this.flushShown+this.sw.sweep){const s=v.sys+(P.aline==='under'?.6*(v.sys-v.dia):P.aline==='low'?15:0);n=[0,s>215?300:s>157?220:160]}
+  else{const flat=P.cpr||!hasPulse(P)||!this.pulsePresent();let seen=null;
+   if(!flat&&P.aline!=='blocked'&&e.t>e.settle){const w=this.lastAbp.slice(-750);if(w.length)seen=[Math.min(...w),Math.max(...w)]}
+   n=abpRange(v,P,flat,seen);
+   if(!flat&&c[0]<=n[0]&&c[1]>=n[1]&&c[1]-c[0]<=n[1]-n[0]+20&&(c[0]>0||n[0]===0))n=c}
+  const k=co2Top(v.etco2);if(n[0]!==c[0]||n[1]!==c[1]||k!==this.co2T){this.abR=n;this.co2T=k;this.sw.redraw();this.layoutLabels()}},
+ setBig(b){this.big=!!b;const w=b?(this.sw.H<400?[1,1,1.7,1]:[1,.8,2.3,.8]):[1,1,1,1];this.sw.rows.forEach((r,i)=>r.w=w[i]);this.sw.sweep=b?8:6;this.sw.resize();this.updScale();$('bBig').textContent=b?'Normal view':'Large ABP'},
+ flush(){if(!this.P.art){toast('No arterial line connected');return}this.eng.flush();this.flushShown=this.eng.t;this.eng.settle=this.eng.t+9;this.updScale();this.addLog('Arterial line fast flush')},
+ layoutLabels(){const w=$('mWaves');w.querySelectorAll('.rlbl,.roff,.tick,.tline').forEach(n=>n.remove());
+  const names=[()=>this.ecgSource()?(this.ecgSource()==='PADS'?'Pads':'Lead '+this.ecgSource())+'  ×'+this.dev.size+(this.df.sync?'   SYNC':'')+(this.pc.on?'   PACING':''):'ECG',()=>'Pleth',()=>'ABP',()=>'CO₂'];
   const cols=['#38f07a','#33d6ff','#ff4d5e','#ffd43b'];
   this.lbls=[];this.offs=[];
   this.sw.rows.forEach((r,i)=>{const l=document.createElement('div');l.className='rlbl';l.style.top=(r.y0+4)+'px';l.style.color=cols[i];l.textContent=names[i]();w.appendChild(l);this.lbls.push([l,names[i]]);
    const o=document.createElement('div');o.className='roff';o.style.top=r.y0+'px';o.style.height=r.h+'px';o.style.color=cols[i];w.appendChild(o);this.offs.push(o)});
-  if(this.big&&this.P.art){const r=this.sw.rows[2],sc=this.abpScale();for(let p=50;p<sc;p+=50){const l=document.createElement('div');l.className='rlbl grd';l.style.top=(r.map(p,r)-9)+'px';l.style.color='#ff4d5e';l.textContent=p;w.appendChild(l)}}
+  // reading boxes take the exact height of their lanes
+  const nb=document.querySelectorAll('.nums .nb'),cw=nb[0].parentElement.clientWidth;
+  this.sw.rows.forEach((r,i)=>{const sm=r.h<92;nb[i].style.height=r.h+'px';nb[i].classList.toggle('sm',sm);nb[i].style.setProperty('--nf',Math.round(clamp(Math.min(r.h*(sm?.46:.42),cw*.27),20,72))+'px')});
+  // pressure and CO2 scales
+  const tick=(i,p,txt)=>{const r=this.sw.rows[i],y=r.map(p,r),l=document.createElement('div'),g=document.createElement('div');l.className='tick num';l.style.top=clamp(y-6,r.y0+1,r.y0+r.h-13)+'px';l.style.color=g.style.background=cols[i];l.textContent=txt;g.className='tline';g.style.top=y+'px';w.appendChild(g);w.appendChild(l)};
+  if(this.P.art){const[a,b]=this.abR,h=this.sw.rows[2].h,st=[20,40,50,100,150].find(q=>(b-a)%q===0&&h/((b-a)/q)>30)||(b-a);for(let p=a;p<=b;p+=st)tick(2,p,p)}
+  if(this.dev.co2){const kp=this.dev.unit==='kPa';[0,this.co2T/2,this.co2T].forEach(p=>tick(3,p,kp?(p*.1333).toFixed(p?1:0):p))}
   this.updOff()},
  ecgSource(){const d=this.dev;if(d.lead==='PADS')return d.pads?'PADS':(d.leads?'II':null);return d.leads?d.lead:(d.pads?'PADS':null)},
  updOff(){if(!this.offs)return;const d=this.dev,P=this.P;
   const msgs=[this.ecgSource()?'':'ECG LEADS OFF – attach leads or pads',d.spo2?'':'SpO₂ PROBE OFF',P.art?'':'ABP: no arterial line',d.co2?'':'CO₂: line not connected'];
   this.offs.forEach((o,i)=>o.textContent=msgs[i]);this.lbls.forEach(([l,f])=>l.textContent=f());
-  const r=this.sw.rows;r[0].on=!!this.ecgSource();r[1].on=d.spo2;r[2].on=!!P.art;r[3].on=d.co2;
+  const r=this.sw.rows;r[0].on=!!this.ecgSource();r[1].on=d.spo2;r[2].on=!!P.art;r[3].on=d.co2;const tk=[P.art,d.co2,d.unit].join();if(tk!==this.tkS){this.tkS=tk;this.layoutLabels();return}
   this.eng.lead=Object.assign({noise:this.ecgSource()==='PADS'?.03:.012},MONL[this.ecgSource()||'II'])},
  frame(){this.raf=requestAnimationFrame(()=>this.frame());
   const now=performance.now()/1000,e=this.eng;
@@ -1061,7 +1099,7 @@ const Mon={
   while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl,o.abp,o.co2],mk:o.mark&&this.df.sync});
    if(o.mark)this.onR(e.t)}
   if(S.length){this.sw.draw(S);const l=S[S.length-1];this.lastAbp=this.lastAbp||[];for(const s of S)this.lastAbp.push(s.v[2]);if(this.lastAbp.length>1000)this.lastAbp.splice(0,this.lastAbp.length-1000)}
-  const sc=this.abpScale();if(sc!==this.scShown){this.scShown=sc;this.layoutLabels()}
+  if(now-this.scT>.25){this.scT=now;this.updScale()}
   // defib charge
   const df=this.df;if(df.st==='charging'&&now>=df.chargeEnd){df.st='charged';df.chargedAt=now;this.addLog('Charged '+df.J+' J');this.renderDef();this.push();
    clearInterval(this.readyT);this.readyT=setInterval(()=>{if(this.df.st==='charged'||this.df.st==='syncwait')Snd.tone(1050,.12,.09,'square')},450)}
@@ -1076,9 +1114,10 @@ const Mon={
   const now=performance.now()/1000;
   if(dur>0){this.tr={t0:now,dur,from:Object.assign({},this.v),to:{}};F.forEach(f=>this.tr.to[f]=+this.P[f])}else{this.tr=null;F.forEach(f=>this.v[f]=+this.P[f])}
   if(rchg){this.v.hr=+this.P.hr}
-  this.eng.setParams(Object.assign({},this.P,{hr:this.v.hr,ar:this.v.ar}));
+  this.eng.setParams(Object.assign({},this.P,{hr:this.v.hr,ar:this.v.ar}));this.eng.settle=Math.max(this.eng.settle||0,this.eng.t+4);
   if(rchg||why)this.addLog((why||'Rhythm')+': '+RHYTHMS[this.P.rhythm]+(this.P.pulse||NOBEAT.has(this.P.rhythm)?'':' (no pulse)'));
   if(this.P.abig!==old.abig||(this.big&&this.P.art!==old.art))this.setBig(this.P.abig!==old.abig?this.P.abig:this.big);
+  if(ecgG(this.P)+''!==ecgG(old)+'')this.sw.redraw();
   this.updOff();this.renderPace()},
  onPeers(){const ps=this.link.peers();const ctls=ps.filter(p=>p.role==='ctl'&&p.rev);
   $('mLink').innerHTML=linkHtml(this.link)+(ctls.length?' · instructor connected':' · waiting for instructor');
@@ -1234,7 +1273,7 @@ const tap=(id,f)=>$(id).addEventListener('click',f);
 tap('cLeads',()=>Mon.toggleDev('leads','ECG leads'));tap('cPads',()=>Mon.toggleDev('pads','Defib pads'));tap('cSpo2',()=>Mon.toggleDev('spo2','SpO₂ probe'));
 tap('cCuff',()=>Mon.toggleDev('cuff','BP cuff'));tap('cCo2',()=>Mon.toggleDev('co2','EtCO₂ line'));
 tap('bLead',()=>{const o=['I','II','III','PADS'];Mon.dev.lead=o[(o.indexOf(Mon.dev.lead)+1)%4];Mon.renderAll();Mon.push()});
-tap('bSize',()=>{const o=[.5,1,2,4];Mon.dev.size=o[(o.indexOf(Mon.dev.size)+1)%4];Mon.renderAll();Mon.sw.prev=null});
+tap('bSize',()=>{const o=[.5,1,2,4];Mon.dev.size=o[(o.indexOf(Mon.dev.size)+1)%4];Mon.renderAll();Mon.sw.redraw()});
 tap('nUnit',()=>{Mon.dev.unit=Mon.dev.unit==='mmHg'?'kPa':'mmHg';Mon.renderAll()});
 tap('bFlush',()=>Mon.flush());tap('bBig',()=>Mon.setBig(!Mon.big));tap('bNibp',()=>Mon.startNibp());tap('bNibpAuto',()=>{Snd.init();Mon.setNibpAuto()});
 tap('bMute',()=>{const n=performance.now()/1000;Mon.mute=Mon.mute>n?0:n+120;Mon.slow()});
@@ -1265,7 +1304,8 @@ const Ctl={
   this.link=new Link(code,()=>this.onPeers());
   if(join){this.link.set({uid,role:'ctl',rev:0});this.joinWait()}else this.send(true);
   this.eng=new Engine();this.eng.reset(performance.now()/1000);this.eng.setParams(this.S);
-  this.sw=new Sweep($('pvCv'),[{w:1.6,color:'#38f07a',on:true,map:(v,r)=>r.y0+r.h*.58-v*r.h*.32},{w:1,color:'#33d6ff',on:true,map:(v,r)=>r.y0+r.h*.88-v*r.h*.6},{w:1.2,color:'#ff4d5e',on:true,map:(v,r)=>r.y0+r.h-4-(v/220)*(r.h-8)}],5);
+  this.abR=abpRange(this.S,this.S,this.S.cpr||!hasPulse(this.S));
+  this.sw=new Sweep($('pvCv'),[{w:1,color:'#38f07a',on:true,map:(v,r)=>ecgY(v,r,1,this.S)},{w:1,color:'#33d6ff',on:true,map:(v,r)=>band(r,.05+.85*v)},{w:1,color:'#ff4d5e',on:true,map:(v,r)=>band(r,(v-this.abR[0])/(this.abR[1]-this.abR[0]))}],5);
   this.raf=requestAnimationFrame(()=>this.frame());this.renderLog();this.onPeers()},
  stop(){this.joinDone();clearTimeout(this.aT);$('qrSheet').classList.add('hidden');cancelAnimationFrame(this.raf);this.link&&this.link.close();this.sw&&this.sw.ro.disconnect()},
  // ---- joining a running session: take over its current state, never push our own over it
@@ -1369,7 +1409,8 @@ const Ctl={
  tab(t){$('ctMon').classList.toggle('on',t==='mon');$('ctArt').classList.toggle('on',t==='art');$('ctAbp').classList.toggle('on',t==='abp');$('cAbpTab').classList.toggle('hidden',t!=='abp');$('cMonTab').classList.toggle('hidden',t!=='mon');$('cArtTab').classList.toggle('hidden',t!=='art');if(t==='art'){this.renderLib();this.renderCat()}},
 
  frame(){this.raf=requestAnimationFrame(()=>this.frame());const now=performance.now()/1000,e=this.eng;if(now-e.t>2){e.reset(now);this.sw.prev=null}
-  e.v=null;const S=[];while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl,o.abp]})}this.sw.draw(S)},
+  e.v=null;const S=[];while(e.t+e.DT<=now){e.t+=e.DT;const o=e.step(e.t);S.push({t:e.t,v:[o.ecg,o.pl,o.abp]})}
+  const n=e.t<e.flushTo+4?[0,160]:abpRange(this.S,this.S,this.S.cpr||!hasPulse(this.S));if(n+''!==this.abR+''){this.abR=n;this.sw.redraw()}this.sw.draw(S)},
  build(){
   const pg=$('presetGrid');pg.innerHTML='';
   for(const k in PRESETS){const b=document.createElement('button');b.textContent=PRESETS[k][0];b.dataset.k=k;if(PRESETS[k][1].pulse===false)b.classList.add('dead');
